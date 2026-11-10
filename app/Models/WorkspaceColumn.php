@@ -1,0 +1,32 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class WorkspaceColumn extends Model
+{
+    protected $fillable = [
+        'workspace_id',
+        'label',
+        'key',
+        'type',
+        'is_unique',
+        'is_required',
+        'sort_order',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'is_unique' => 'boolean',
+            'is_required' => 'boolean',
+        ];
+    }
+
+    public function workspace(): BelongsTo
+    {
+        return $this->belongsTo(Workspace::class);
+    }
+}

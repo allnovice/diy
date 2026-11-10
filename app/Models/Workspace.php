@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Workspace extends Model
+{
+    protected $fillable = [
+        'user_id',
+        'name',
+        'description',
+    ];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function columns(): HasMany
+    {
+        return $this->hasMany(WorkspaceColumn::class);
+    }
+
+    public function records(): HasMany
+    {
+        return $this->hasMany(Record::class);
+    }
+}
