@@ -396,13 +396,6 @@ function formatDate(value: string | null): string {
                 >
                     Manage Columns
                 </button>
-<button
-    type="button"
-    @click="downloadTemplate"
-    class="rounded-md border px-4 py-2 hover:bg-muted"
->
-    Download Template
-</button>
 <a
     :href="`/workspace/${workspace.id}/export`"
     class="rounded-md border px-3 py-2 text-sm"
@@ -492,8 +485,8 @@ function formatDate(value: string | null): string {
                     <label class="flex items-center gap-2 text-sm">
                         <input
                             type="checkbox"
-                            :checked="column.is_required"
-                            :disabled="column.is_system"
+                            :checked="column.is_unique || column.is_required"
+                            :disabled="column.is_unique || column.is_system"
                             @change="updateColumn(column, {
                                 is_required: ($event.target as HTMLInputElement).checked
                             })"

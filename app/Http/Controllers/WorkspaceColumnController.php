@@ -42,6 +42,20 @@ class WorkspaceColumnController extends Controller
     {
         $this->authorizeColumn($request, $workspaceColumn);
 
+if ($workspaceColumn->is_unique && $request->has('is_required')) {
+    if (! $request->boolean('is_required')) {
+        return back()->withErrors([
+            'column' => 'The unique identifier must always be required.',
+        ]);
+    }
+}
+
+if ($workspaceColumn->is_system && $request->boolean('is_required')) {
+    return back()->withErrors([
+        'column' => 'System columns cannot be required.',
+    ]);
+}
+
 if ($workspaceColumn->is_system && $request->has('label')) {
     return back()->withErrors([
         'column' => 'System columns cannot be renamed.',
