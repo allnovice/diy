@@ -8,6 +8,7 @@ use Illuminate\Http\Response;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use App\Models\Record;
 
 class RecordController extends Controller
 {
@@ -63,6 +64,78 @@ if (! $sortColumn) {
             'search' => $search,
         ],
     ]);
+}
+public function update(Request $request, Workspace $workspace, Record $record)
+{
+    abort_unless(
+        (int) $workspace->user_id === (int) $request->user()->id,
+        404
+    );
+
+    abort_unless(
+        (int) $record->workspace_id === (int) $workspace->id,
+        404
+    );
+
+    $data = $record->data ?? [];
+
+    $columns = $workspace->columns()
+        ->where('is_system', false)
+        ->where('is_unique', false)
+        ->get();
+
+    foreach ($columns as $column) {
+        if (!$request->has($column->key)) {
+            continue;
+        }
+
+        $value = trim((string) $request->input($column->key));
+
+        if ($column->is_required && $value === '') {
+            return back()->withErrors([
+                $column->key => "{$column->label} is required.",
+            ]);
+        }
+
+        if ($value !== '') {
+            $valid = match ($column->type) {
+                'number' => is_numeric($value),
+                'date' => strtotime($value) !== false,
+                'boolean' => in_array(strtolower($value), [
+                    'yes', 'no', '1', '0', 'true', 'false',
+                ], true),
+                default => true,
+            };
+
+            if (!$valid) {
+                return back()->withErrors([
+                    $column->key => "Invalid {$column->type} value in {$column->label}.",
+                ]);
+            }
+        }
+
+        $data[$column->key] = $value;
+    }
+
+    $record->update(['data' => $data]);
+
+    return back();
+}
+public function destroy(Request $request, Workspace $workspace, Record $record)
+{
+    abort_unless(
+        (int) $workspace->user_id === (int) $request->user()->id,
+        404
+    );
+
+    abort_unless(
+        (int) $record->workspace_id === (int) $workspace->id,
+        404
+    );
+
+    $record->delete();
+
+    return back();
 }
     public function template(Request $request, Workspace $workspace): Response
     {

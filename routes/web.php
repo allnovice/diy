@@ -50,6 +50,16 @@ Route::post('workspace/{workspace}/check-duplicates', [RecordController::class, 
 Route::get('workspace/{workspace}/export', [RecordController::class, 'export'])
     ->name('workspace.export');
 
+Route::patch(
+    'workspace/{workspace}/records/{record}',
+    [RecordController::class, 'update']
+)->name('workspace.records.update');
+
+Route::delete(
+    'workspace/{workspace}/records/{record}',
+    [RecordController::class, 'destroy']
+)->name('workspace.records.destroy');
+
 });
 
 require __DIR__.'/settings.php';

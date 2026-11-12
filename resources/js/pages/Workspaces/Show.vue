@@ -128,7 +128,42 @@ interface PreviewRow {
     duplicate: boolean;
     error: string | null;
 }
+const editingRecordId = ref<number | null>(null);
+const editData = ref<Record<string, string>>({});
+function startEditing(record: any) {
+    editingRecordId.value = record.id;
+    editData.value = { ...record.data };
+}
 
+function cancelEditing() {
+    editingRecordId.value = null;
+    editData.value = {};
+}
+function saveRecord(recordId: number) {
+    router.patch(
+        `/workspace/${props.workspace.id}/records/${recordId}`,
+        editData.value,
+        {
+            preserveScroll: true,
+            onSuccess: () => {
+                editingRecordId.value = null;
+                editData.value = {};
+            },
+        },
+    );
+}
+function deleteRecord(recordId: number) {
+    if (!confirm('Are you sure you want to delete this record?')) {
+        return;
+    }
+
+    router.delete(
+        `/workspace/${props.workspace.id}/records/${recordId}`,
+        {
+            preserveScroll: true,
+        },
+    );
+}
 const csvFile = ref<File | null>(null);
 const csvPreview = ref<PreviewRow[]>([]);
 const csvError = ref('');
@@ -628,6 +663,7 @@ function formatDate(value: string | null): string {
                 {{ sortDirection === 'asc' ? '↑' : '↓' }}
             </span>
         </th>
+<th class="border-b p-3">Actions</th>
     </tr>
 </thead>
 
@@ -637,21 +673,68 @@ function formatDate(value: string | null): string {
                     :key="record.id"
                     class="hover:bg-muted/50"
                 >
-                    <td
-                        v-for="column in workspace.columns.filter(c => c.is_visible)"
-                        :key="column.id"
-                        class="border-b p-3"
-                    >
+<td
+    v-for="column in workspace.columns.filter(c => c.is_visible)"
+    :key="column.id"
+    class="border-b p-3"
+>
+    <template v-if="editingRecordId === record.id && !column.is_unique && !column.is_system">
+        <input
+            v-model="editData[column.key]"
+            :type="column.type === 'number' ? 'number' : column.type === 'date' ? 'date' : 'text'"
+            class="w-full rounded border px-2 py-1"
+        />
+    </template>
 
-{{
-column.key === 'created_at'
-    ? formatDate(record.created_at)
-    : column.key === 'updated_at'
-        ? formatDate(record.updated_at)
-            : record.data?.[column.key] ?? ''
-}}
+    <template v-else>
+        {{
+            column.key === 'created_at'
+                ? formatDate(record.created_at)
+                : column.key === 'updated_at'
+                    ? formatDate(record.updated_at)
+                    : record.data?.[column.key] ?? ''
+        }}
+    </template>
+</td>
+                
+<td class="border-b p-3 whitespace-nowrap">
+    <template v-if="editingRecordId === record.id">
+        <button
+            type="button"
+            @click="saveRecord(record.id)"
+            class="rounded bg-primary px-3 py-1 text-primary-foreground"
+        >
+            Save
+        </button>
 
-                    </td>
+        <button
+            type="button"
+            @click="cancelEditing"
+            class="ml-2 rounded border px-3 py-1"
+        >
+            Cancel
+        </button>
+    </template>
+
+<template v-else>
+    <button
+        type="button"
+        @click="startEditing(record)"
+        class="rounded border px-3 py-1"
+    >
+        Edit
+    </button>
+
+    <button
+        type="button"
+        @click="deleteRecord(record.id)"
+        class="ml-2 rounded border border-destructive px-3 py-1 text-destructive"
+    >
+        Delete
+    </button>
+</template>
+
+</td>
                 </tr>
                 <tr v-if="records.data.length === 0">
                     <td
