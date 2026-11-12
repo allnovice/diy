@@ -18,12 +18,10 @@ class Workspace extends Model
     {
         return $this->belongsTo(User::class);
     }
-
-    public function columns(): HasMany
-    {
-        return $this->hasMany(WorkspaceColumn::class);
-    }
-
+public function columns(): HasMany
+{
+    return $this->hasMany(WorkspaceColumn::class)->orderBy('sort_order');
+}
     public function records(): HasMany
     {
         return $this->hasMany(Record::class);

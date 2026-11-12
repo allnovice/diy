@@ -1,0 +1,348 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Workspace;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Inertia\Inertia;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+
+class RecordController extends Controller
+{
+public function index(Request $request, Workspace $workspace)
+{
+    abort_unless(
+        (int) $workspace->user_id === (int) $request->user()->id,
+        404
+    );
+
+    $search = $request->input('search');
+$sort = $request->input('sort', 'created_at');
+$direction = $request->input('direction', 'desc');
+$direction = in_array($direction, ['asc', 'desc'], true)
+    ? $direction
+    : 'desc';
+
+$sortColumn = $workspace->columns()
+    ->where('key', $sort)
+    ->first();
+
+if (! $sortColumn) {
+    $sort = 'created_at';
+    $direction = 'desc';
+}
+    $query = $workspace->records();
+
+    if ($search) {
+        $query->where(function ($q) use ($search, $workspace) {
+            foreach ($workspace->columns as $column) {
+                $q->orWhereRaw(
+                    "JSON_UNQUOTE(JSON_EXTRACT(data, ?)) LIKE ?",
+                    ['$."' . $column->key . '"', "%{$search}%"]
+                );
+            }
+        });
+    }
+
+    return Inertia::render('Workspaces/Show', [
+        'workspace' => $workspace->load('columns'),
+'records' => $query
+    ->when(
+        in_array($sort, ['created_at', 'updated_at'], true),
+        fn ($q) => $q->orderBy($sort, $direction),
+        fn ($q) => $q->orderByRaw(
+            "JSON_UNQUOTE(JSON_EXTRACT(data, ?)) {$direction}",
+            ['$."' . $sort . '"']
+        )
+    )
+    ->paginate(25)
+    ->withQueryString(),
+        'filters' => [
+            'search' => $search,
+        ],
+    ]);
+}
+    public function template(Request $request, Workspace $workspace): Response
+    {
+        abort_unless(
+            (int) $workspace->user_id === (int) $request->user()->id,
+            404
+        );
+
+        $columns = $workspace->columns()
+            ->where('is_system', false)
+            ->orderBy('sort_order')
+            ->get();
+
+        $headers = $columns->pluck('label')->all();
+
+        $csv = fopen('php://temp', 'r+');
+
+        fputcsv($csv, $headers);
+
+        rewind($csv);
+        $content = stream_get_contents($csv);
+        fclose($csv);
+
+        return response($content, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' .
+                str()->slug($workspace->name) . '-template.csv"',
+        ]);
+    }
+
+public function checkDuplicates(Request $request, Workspace $workspace)
+{
+    abort_unless(
+        (int) $workspace->user_id === (int) $request->user()->id,
+        404
+    );
+
+    $data = $request->validate([
+        'values' => ['required', 'array'],
+        'values.*' => ['nullable', 'string', 'max:255'],
+    ]);
+
+    $identifier = $workspace->columns()
+        ->where('is_unique', true)
+        ->first();
+
+    if (!$identifier) {
+        return response()->json(['existing' => []]);
+    }
+
+    $values = collect($data['values'])
+        ->filter(fn ($value) => filled($value))
+        ->unique()
+        ->values();
+
+    $existing = $workspace->records()
+        ->get()
+        ->filter(function ($record) use ($identifier, $values) {
+            $recordValue = trim((string) ($record->data[$identifier->key] ?? ''));
+
+            return $values->contains($recordValue);
+        })
+        ->map(fn ($record) => $record->data[$identifier->key] ?? '')
+        ->values();
+
+    return response()->json([
+        'existing' => $existing,
+    ]);
+}
+public function export(Request $request, Workspace $workspace)
+{
+    abort_unless(
+        (int) $workspace->user_id === (int) $request->user()->id,
+        404
+    );
+
+    $columns = $workspace->columns()
+        ->orderBy('sort_order')
+        ->get();
+
+    $records = $workspace->records()->get();
+
+    $file = fopen('php://temp', 'r+');
+
+    fputcsv($file, $columns->pluck('label')->all());
+
+    foreach ($records as $record) {
+        $row = [];
+
+foreach ($columns as $column) {
+    $row[] = match ($column->key) {
+        'created_at' => $record->created_at,
+        'updated_at' => $record->updated_at,
+        default => $record->data[$column->key] ?? '',
+    };
+}
+
+        fputcsv($file, $row);
+    }
+
+    rewind($file);
+    $content = stream_get_contents($file);
+    fclose($file);
+
+    return response($content, 200, [
+        'Content-Type' => 'text/csv; charset=UTF-8',
+        'Content-Disposition' => 'attachment; filename="' .
+            str()->slug($workspace->name) . '-export.csv"',
+    ]);
+}
+public function import(Request $request, Workspace $workspace)
+{
+    abort_unless(
+        (int) $workspace->user_id === (int) $request->user()->id,
+        404
+    );
+
+    $request->validate([
+        'file' => ['required', 'file', 'mimes:csv,txt', 'max:10240'],
+        'mode' => ['required', 'in:skip,update'],
+    ]);
+
+    $columns = $workspace->columns()
+        ->where('is_system', false)
+        ->orderBy('sort_order')
+        ->get();
+
+    $file = fopen($request->file('file')->getRealPath(), 'r');
+
+    $headers = fgetcsv($file);
+
+    if (!$headers) {
+        fclose($file);
+        return back()->withErrors(['file' => 'The CSV file is empty.']);
+    }
+
+    $headers[0] = preg_replace('/^\xEF\xBB\xBF/', '', $headers[0]);
+
+    if ($headers !== $columns->pluck('label')->all()) {
+        fclose($file);
+        return back()->withErrors([
+            'file' => 'CSV headers do not match the current workspace template.',
+        ]);
+    }
+
+    $identifier = $columns->firstWhere('is_unique', true);
+
+    $existingRecords = [];
+
+    if ($identifier) {
+        foreach ($workspace->records()->get() as $record) {
+            $data = $record->data ?? [];
+            $value = trim((string) ($data[$identifier->key] ?? ''));
+
+            if ($value !== '') {
+                $existingRecords[$value] = $record;
+            }
+        }
+    }
+
+    $seen = [];
+    $newRecords = [];
+    $updates = [];
+    $updated = 0;
+    $skipped = 0;
+    $rowNumber = 1;
+
+    while (($row = fgetcsv($file)) !== false) {
+        $rowNumber++;
+
+        if (count($row) === 1 && trim((string) $row[0]) === '') {
+            continue;
+        }
+
+        if (count($row) !== $columns->count()) {
+            fclose($file);
+            return back()->withErrors([
+                'file' => "CSV row {$rowNumber} has an incorrect number of values.",
+            ]);
+        }
+
+        $data = [];
+
+        foreach ($columns as $index => $column) {
+            $value = trim((string) ($row[$index] ?? ''));
+
+            if ($column->is_required && $value === '') {
+                fclose($file);
+                return back()->withErrors([
+                    'file' => "Row {$rowNumber}: {$column->label} is required.",
+                ]);
+            }
+
+            if ($value !== '') {
+                $valid = match ($column->type) {
+                    'number' => is_numeric($value),
+                    'date' => strtotime($value) !== false,
+                    'boolean' => in_array(strtolower($value), [
+                        'yes', 'no', '1', '0', 'true', 'false',
+                    ], true),
+                    default => true,
+                };
+
+                if (!$valid) {
+                    fclose($file);
+                    return back()->withErrors([
+                        'file' => "Row {$rowNumber}: Invalid {$column->type} value in {$column->label}.",
+                    ]);
+                }
+            }
+
+            $data[$column->key] = $value;
+        }
+
+        if ($identifier) {
+            $value = trim((string) ($data[$identifier->key] ?? ''));
+
+            if ($value !== '') {
+                if (isset($seen[$value])) {
+                    $skipped++;
+                    continue;
+                }
+
+                $seen[$value] = true;
+
+                if (isset($existingRecords[$value])) {
+                    if ($request->input('mode') === 'skip') {
+                        $skipped++;
+                        continue;
+                    }
+
+                    $record = $existingRecords[$value];
+                    $existingData = $record->data ?? [];
+
+                    foreach ($data as $key => $newValue) {
+                        if ($newValue !== '') {
+                            $existingData[$key] = $newValue;
+                        }
+                    }
+
+                    $updates[] = [
+                        'id' => $record->id,
+                        'data' => json_encode($existingData),
+                    ];
+
+                    $updated++;
+                    continue;
+                }
+            }
+        }
+
+        $newRecords[] = [
+            'workspace_id' => $workspace->id,
+            'data' => json_encode($data),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
+    }
+
+    fclose($file);
+
+    // Save everything only after the entire CSV is validated.
+    DB::transaction(function () use ($newRecords, $updates) {
+        foreach ($updates as $update) {
+            DB::table('records')
+                ->where('id', $update['id'])
+                ->update([
+                    'data' => $update['data'],
+                    'updated_at' => now(),
+                ]);
+        }
+
+        foreach (array_chunk($newRecords, 500) as $chunk) {
+            DB::table('records')->insert($chunk);
+        }
+    });
+
+    return back()->with(
+        'success',
+        count($newRecords) . " imported, {$updated} updated, {$skipped} skipped."
+    );
+}
+}

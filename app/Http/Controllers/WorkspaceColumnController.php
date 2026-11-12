@@ -1,0 +1,137 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Workspace;
+use App\Models\WorkspaceColumn;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+
+class WorkspaceColumnController extends Controller
+{
+    public function store(Request $request, Workspace $workspace): RedirectResponse
+    {
+        $this->authorizeWorkspace($request, $workspace);
+
+        $data = $request->validate([
+            'label' => ['required', 'string', 'max:100'],
+            'type' => ['required', Rule::in(['text', 'number', 'date', 'boolean'])],
+        ]);
+
+        $key = str()->slug($data['label'], '_');
+
+        if ($workspace->columns()->where('key', $key)->exists()) {
+            return back()->withErrors([
+                'label' => 'A column with this name already exists.',
+            ]);
+        }
+
+        $workspace->columns()->create([
+            'key' => $key,
+            'label' => $data['label'],
+            'type' => $data['type'],
+            'sort_order' => ($workspace->columns()->max('sort_order') ?? -1) + 1,
+        ]);
+
+        return back();
+    }
+
+    public function update(Request $request, WorkspaceColumn $workspaceColumn): RedirectResponse
+    {
+        $this->authorizeColumn($request, $workspaceColumn);
+
+if ($workspaceColumn->is_system && $request->has('label')) {
+    return back()->withErrors([
+        'column' => 'System columns cannot be renamed.',
+    ]);
+}
+        $data = $request->validate([
+            'label' => ['sometimes', 'required', 'string', 'max:100'],
+            'is_visible' => ['sometimes', 'boolean'],
+            'is_required' => ['sometimes', 'boolean'],
+        ]);
+
+        $workspaceColumn->update($data);
+
+        return back();
+    }
+
+    public function destroy(Request $request, WorkspaceColumn $workspaceColumn): RedirectResponse
+    {
+        $this->authorizeColumn($request, $workspaceColumn);
+
+if ($workspaceColumn->is_system) {
+    return back()->withErrors([
+        'column' => 'System columns cannot be deleted.',
+    ]);
+}
+
+        if ($workspaceColumn->is_unique) {
+            return back()->withErrors([
+                'column' => 'The unique identifier column cannot be deleted.',
+            ]);
+        }
+
+        DB::transaction(function () use ($workspaceColumn) {
+            $workspaceColumn->workspace->records()->each(function ($record) use ($workspaceColumn) {
+                $data = $record->data ?? [];
+                unset($data[$workspaceColumn->key]);
+                $record->update(['data' => $data]);
+            });
+
+            $workspaceColumn->delete();
+        });
+
+        return back();
+    }
+
+    public function reorder(Request $request, Workspace $workspace): RedirectResponse
+    {
+        $this->authorizeWorkspace($request, $workspace);
+
+        $data = $request->validate([
+            'columns' => ['required', 'array'],
+            'columns.*' => [
+                'required',
+                'integer',
+                'distinct',
+                Rule::exists('workspace_columns', 'id')
+                    ->where('workspace_id', $workspace->id),
+            ],
+        ]);
+
+        if (count($data['columns']) !== $workspace->columns()->count()) {
+            return back()->withErrors([
+                'columns' => 'The column list is incomplete.',
+            ]);
+        }
+
+        DB::transaction(function () use ($data, $workspace) {
+            foreach ($data['columns'] as $position => $id) {
+                $workspace->columns()
+                    ->where('id', $id)
+                    ->update(['sort_order' => $position]);
+            }
+        });
+
+        return back();
+    }
+
+    private function authorizeWorkspace(Request $request, Workspace $workspace): void
+    {
+        abort_unless(
+            (int) $workspace->user_id === (int) $request->user()->id,
+            404
+        );
+    }
+
+    private function authorizeColumn(Request $request, WorkspaceColumn $column): void
+    {
+        abort_unless(
+            (int) $column->workspace->user_id === (int) $request->user()->id,
+            404
+        );
+    }
+}

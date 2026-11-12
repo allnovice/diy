@@ -14,7 +14,9 @@ class WorkspaceColumn extends Model
         'type',
         'is_unique',
         'is_required',
+        'is_visible',
         'sort_order',
+        'is_system',
     ];
 
     protected function casts(): array
@@ -22,6 +24,8 @@ class WorkspaceColumn extends Model
         return [
             'is_unique' => 'boolean',
             'is_required' => 'boolean',
+            'is_visible' => 'boolean',
+            'is_system' => 'boolean',
         ];
     }
 

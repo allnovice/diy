@@ -1,11 +1,55 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\WorkspaceController;
+use App\Http\Controllers\WorkspaceColumnController;
+use App\Http\Controllers\RecordController;
 
 Route::inertia('/', 'Welcome')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+
+Route::get('dashboard', function (\Illuminate\Http\Request $request) {
+    if (! $request->user()->workspaces()->exists()) {
+        return redirect()->route('workspace.create');
+    }
+
+    return \Inertia\Inertia::render('Dashboard');
+})->name('dashboard');
+
+Route::get('workspace/create', [WorkspaceController::class, 'create'])
+    ->name('workspace.create');
+
+Route::post('workspace', [WorkspaceController::class, 'store'])
+    ->name('workspace.store');
+
+Route::get('workspace/{workspace}', [RecordController::class, 'index'])
+    ->name('workspace.show');
+
+Route::post('workspace/{workspace}/columns', [WorkspaceColumnController::class, 'store'])
+    ->name('workspace.columns.store');
+
+Route::patch('workspace-columns/{workspaceColumn}', [WorkspaceColumnController::class, 'update'])
+    ->name('workspace.columns.update');
+
+Route::delete('workspace-columns/{workspaceColumn}', [WorkspaceColumnController::class, 'destroy'])
+    ->name('workspace.columns.destroy');
+
+Route::post('workspace/{workspace}/columns/reorder', [WorkspaceColumnController::class, 'reorder'])
+    ->name('workspace.columns.reorder');
+
+Route::get('workspace/{workspace}/template', [RecordController::class, 'template'])
+    ->name('workspace.template');
+
+Route::post('workspace/{workspace}/import', [RecordController::class, 'import'])
+    ->name('workspace.import');
+
+Route::post('workspace/{workspace}/check-duplicates', [RecordController::class, 'checkDuplicates'])
+    ->name('workspace.check-duplicates');
+
+Route::get('workspace/{workspace}/export', [RecordController::class, 'export'])
+    ->name('workspace.export');
+
 });
 
 require __DIR__.'/settings.php';
