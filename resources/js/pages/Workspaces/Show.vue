@@ -380,30 +380,6 @@ function formatDate(value: string | null): string {
 
     <!-- Search and actions -->
     <div class="flex flex-wrap items-center gap-2">
-        <input
-            v-model="search"
-            type="search"
-            placeholder="Search records..."
-            class="min-w-0 flex-1 rounded-md border px-3 py-2 text-sm sm:max-w-xs"
-            @keyup.enter="searchRecords"
-        />
-
-        <button
-            type="button"
-            class="rounded-md border px-3 py-2 text-sm hover:bg-muted"
-            @click="searchRecords"
-        >
-            Search
-        </button>
-
-        <button
-            v-if="search"
-            type="button"
-            class="rounded-md border px-3 py-2 text-sm hover:bg-muted"
-            @click="search = ''; searchRecords()"
-        >
-            Clear
-        </button>
 
         <a
             :href="`/workspace/${workspace.id}/export`"
