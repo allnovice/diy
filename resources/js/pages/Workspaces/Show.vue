@@ -353,56 +353,71 @@ function formatDate(value: string | null): string {
 <template>
     <Head :title="workspace.name" />
 
-    
-        <div class="space-y-6 p-6">
-            <div class="flex flex-col gap-4">
-                <div>
-                    <h1 class="text-2xl font-semibold">
-                        {{ workspace.name }}
-                    </h1>
-                    <p class="text-muted-foreground">
-                        {{ workspace.description || 'No description provided.' }}
-                    </p>
-                </div>
-<div class="flex flex-wrap items-center gap-2">
-    <input
-        v-model="search"
-        type="search"
-        placeholder="Search records..."
-        class="w-56 rounded-md border px-3 py-2 text-sm"
-        @keyup.enter="searchRecords"
-    />
 
-    <button
-        type="button"
-        class="rounded-md border px-3 py-2 text-sm"
-        @click="searchRecords"
-    >
-        Search
-    </button>
 
-    <button
-        v-if="search"
-        type="button"
-        class="rounded-md border px-3 py-2 text-sm"
-        @click="search = ''; searchRecords()"
-    >
-        Clear
-    </button>
+
+
+<div class="space-y-4 p-4 md:p-6">
+    <!-- Workspace heading -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h1 class="text-xl font-semibold">
+                {{ workspace.name }}
+            </h1>
+            <p class="text-sm text-muted-foreground">
+                {{ workspace.description || 'No description provided.' }}
+            </p>
+        </div>
+
+        <button
+            type="button"
+            @click="showColumnManager = !showColumnManager"
+            class="rounded-md border px-3 py-2 text-sm hover:bg-muted"
+        >
+            Manage Columns
+        </button>
+    </div>
+
+    <!-- Search and actions -->
+    <div class="flex flex-wrap items-center gap-2">
+        <input
+            v-model="search"
+            type="search"
+            placeholder="Search records..."
+            class="min-w-0 flex-1 rounded-md border px-3 py-2 text-sm sm:max-w-xs"
+            @keyup.enter="searchRecords"
+        />
+
+        <button
+            type="button"
+            class="rounded-md border px-3 py-2 text-sm hover:bg-muted"
+            @click="searchRecords"
+        >
+            Search
+        </button>
+
+        <button
+            v-if="search"
+            type="button"
+            class="rounded-md border px-3 py-2 text-sm hover:bg-muted"
+            @click="search = ''; searchRecords()"
+        >
+            Clear
+        </button>
+
+        <a
+            :href="`/workspace/${workspace.id}/export`"
+            class="rounded-md border px-3 py-2 text-sm hover:bg-muted"
+        >
+            Export CSV
+        </a>
+    </div>
 </div>
-                <button
-                    @click="showColumnManager = !showColumnManager"
-                    class="rounded-md border px-4 py-2 hover:bg-muted"
-                >
-                    Manage Columns
-                </button>
-<a
-    :href="`/workspace/${workspace.id}/export`"
-    class="rounded-md border px-3 py-2 text-sm"
->
-    Export CSV
-</a>
-            </div>
+
+
+
+
+
 
             <div v-if="showColumnManager" class="space-y-4 rounded-lg border p-4">
                 <h2 class="font-semibold">Manage Columns</h2>
@@ -640,7 +655,7 @@ function formatDate(value: string | null): string {
     </div>
 
     <div class="overflow-x-auto">
-        <table class="w-full border-collapse text-left text-sm">
+        <table class="w-full min-w-max border-collapse text-left text-sm">
 
 
 <thead class="bg-muted">
@@ -656,7 +671,7 @@ function formatDate(value: string | null): string {
                 {{ sortDirection === 'asc' ? '↑' : '↓' }}
             </span>
         </th>
-<th class="border-b p-3">Actions</th>
+<th class="border-b p-2">Actions</th>
     </tr>
 </thead>
 
@@ -669,7 +684,7 @@ function formatDate(value: string | null): string {
 <td
     v-for="column in workspace.columns.filter(c => c.is_visible)"
     :key="column.id"
-    class="border-b p-3"
+    class="border-b p-2"
 >
     <template v-if="editingRecordId === record.id && !column.is_unique && !column.is_system">
         <input
@@ -690,7 +705,7 @@ function formatDate(value: string | null): string {
     </template>
 </td>
                 
-<td class="border-b p-3 whitespace-nowrap">
+<td class="border-b p-2 whitespace-nowrap">
     <template v-if="editingRecordId === record.id">
         <button
             type="button"
@@ -757,6 +772,6 @@ function formatDate(value: string | null): string {
 </div>
 
 
-        </div>
+        
     
 </template>
