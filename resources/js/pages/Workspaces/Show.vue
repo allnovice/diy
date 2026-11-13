@@ -21,6 +21,14 @@ settings?: {
     default_value?: '' | 'true' | 'false';
     alignment?: 'left' | 'center' | 'right';
     header_alignment?: 'left' | 'center' | 'right';
+    date_format?:
+    | 'MM-DD-YYYY'
+    | 'YYYY-MM-DD'
+    | 'MM/DD/YYYY'
+    | 'DD/MM/YYYY'
+    | 'MMM D, YYYY'
+    | 'MMMM D, YYYY'
+    | 'D MMMM YYYY';
 } | null;
 }
 
@@ -434,6 +442,61 @@ function formatDate(value: string | null): string {
         hour12: true,
     });
 }
+function formatDateColumn(
+    column: WorkspaceColumn,
+    value: string | null | undefined,
+): string {
+    if (!value) return '';
+
+    const datePart = value.slice(0, 10);
+    const [year, month, day] = datePart.split('-').map(Number);
+
+    const date = new Date(year, month - 1, day);
+
+    if (
+        !Number.isFinite(date.getTime()) ||
+        date.getFullYear() !== year ||
+        date.getMonth() !== month - 1 ||
+        date.getDate() !== day
+    ) {
+        return value;
+    }
+
+    const format = column.settings?.date_format ?? 'MM-DD-YYYY';
+
+    const monthsShort = [
+        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+
+    const monthsLong = [
+        'January', 'February', 'March', 'April',
+        'May', 'June', 'July', 'August',
+        'September', 'October', 'November', 'December',
+    ];
+
+    const yyyy = String(year);
+    const mm = String(month).padStart(2, '0');
+    const dd = String(day).padStart(2, '0');
+
+    switch (format) {
+        case 'YYYY-MM-DD':
+            return `${yyyy}-${mm}-${dd}`;
+        case 'MM/DD/YYYY':
+            return `${mm}/${dd}/${yyyy}`;
+        case 'DD/MM/YYYY':
+            return `${dd}/${mm}/${yyyy}`;
+        case 'MMM D, YYYY':
+            return `${monthsShort[month - 1]} ${day}, ${yyyy}`;
+        case 'MMMM D, YYYY':
+            return `${monthsLong[month - 1]} ${day}, ${yyyy}`;
+        case 'D MMMM YYYY':
+            return `${day} ${monthsLong[month - 1]} ${yyyy}`;
+        case 'MM-DD-YYYY':
+        default:
+            return `${mm}-${dd}-${yyyy}`;
+    }
+}
 function formatColumnValue(
     column: WorkspaceColumn,
     value: string | number | null | undefined,
@@ -474,6 +537,18 @@ function updateHeaderAlignment(
         },
     });
 }
+function updateDateSettings(
+    column: WorkspaceColumn,
+    date_format: NonNullable<WorkspaceColumn['settings']>['date_format'],
+) {
+    updateColumn(column, {
+        settings: {
+            ...column.settings,
+            date_format,
+        },
+    });
+}
+
 </script>
 
 <template>
@@ -813,6 +888,28 @@ function updateHeaderAlignment(
 
     
 
+<div v-if="column.type === 'date'" class="mt-3 rounded-md border p-3">
+    <h4 class="mb-2 text-sm font-medium">Date Formatting</h4>
+
+    <label class="mb-1 block text-sm text-muted-foreground">
+        Display Format
+    </label>
+
+    <select
+        :value="column.settings?.date_format ?? 'MM-DD-YYYY'"
+        class="w-full rounded-md border border-input bg-background px-3 py-2 text-foreground"
+        @change="updateDateSettings(column, ($event.target as HTMLSelectElement).value as NonNullable<WorkspaceColumn['settings']>['date_format'])"
+    >
+        <option value="MM-DD-YYYY">MM-DD-YYYY (11-14-2026)</option>
+        <option value="YYYY-MM-DD">YYYY-MM-DD (2026-11-14)</option>
+        <option value="MM/DD/YYYY">MM/DD/YYYY (11/14/2026)</option>
+        <option value="DD/MM/YYYY">DD/MM/YYYY (14/11/2026)</option>
+        <option value="MMM D, YYYY">MMM D, YYYY (Nov 14, 2026)</option>
+        <option value="MMMM D, YYYY">MMMM D, YYYY (November 14, 2026)</option>
+        <option value="D MMMM YYYY">D MMMM YYYY (14 November 2026)</option>
+    </select>
+</div>
+
 
 
 </div>
@@ -1016,21 +1113,24 @@ function updateHeaderAlignment(
     />
 </template>
 
+
 <template v-else>
     {{
         column.key === 'created_at'
-            ? formatDate(record.created_at)
+            ? formatDateColumn(column, record.created_at)
             : column.key === 'updated_at'
-                ? formatDate(record.updated_at)
-                : column.type === 'number'
-                    ? formatColumnValue(column, record.data?.[column.key])
-                    : column.type === 'boolean'
-                        ? String(record.data?.[column.key]) === 'true'
-                            ? column.settings?.true_label || 'Yes'
-                            : String(record.data?.[column.key]) === 'false'
-                                ? column.settings?.false_label || 'No'
-                                : ''
-                        : record.data?.[column.key] ?? ''
+                ? formatDateColumn(column, record.updated_at)
+                : column.type === 'date'
+                    ? formatDateColumn(column, record.data?.[column.key])
+                    : column.type === 'number'
+                        ? formatColumnValue(column, record.data?.[column.key])
+                        : column.type === 'boolean'
+                            ? String(record.data?.[column.key]) === 'true'
+                                ? column.settings?.true_label || 'Yes'
+                                : String(record.data?.[column.key]) === 'false'
+                                    ? column.settings?.false_label || 'No'
+                                    : ''
+                            : record.data?.[column.key] ?? ''
     }}
 </template>
 

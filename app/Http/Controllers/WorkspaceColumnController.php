@@ -100,6 +100,18 @@ $data = $request->validate([
     'settings.default_value' => ['sometimes', 'nullable', Rule::in(['', 'true', 'false'])],
     'settings.alignment' => ['sometimes', Rule::in(['left', 'center', 'right'])],
     'settings.header_alignment' => ['sometimes', Rule::in(['left', 'center', 'right'])],
+    'settings.date_format' => [
+    'sometimes',
+    Rule::in([
+        'MM-DD-YYYY',
+        'YYYY-MM-DD',
+        'MM/DD/YYYY',
+        'DD/MM/YYYY',
+        'MMM D, YYYY',
+        'MMMM D, YYYY',
+        'D MMMM YYYY',
+    ]),
+],
 ]);
 
         $workspaceColumn->update($data);
