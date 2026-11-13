@@ -19,6 +19,8 @@ settings?: {
     true_label?: string;
     false_label?: string;
     default_value?: '' | 'true' | 'false';
+    alignment?: 'left' | 'center' | 'right';
+    header_alignment?: 'left' | 'center' | 'right';
 } | null;
 }
 
@@ -152,6 +154,18 @@ function updateBooleanSettings(
             false_label: 'No',
             ...column.settings,
             ...changes,
+        },
+    });
+}
+
+function updateColumnAlignment(
+    column: WorkspaceColumn,
+    alignment: 'left' | 'center' | 'right',
+) {
+    updateColumn(column, {
+        settings: {
+            ...column.settings,
+            alignment,
         },
     });
 }
@@ -449,6 +463,17 @@ function formatColumnValue(
 
     return new Intl.NumberFormat('en-PH', options).format(number);
 }
+function updateHeaderAlignment(
+    column: WorkspaceColumn,
+    alignment: 'left' | 'center' | 'right',
+) {
+    updateColumn(column, {
+        settings: {
+            ...column.settings,
+            header_alignment: alignment,
+        },
+    });
+}
 </script>
 
 <template>
@@ -729,10 +754,64 @@ function formatColumnValue(
         </option>
     </select>
 </label>
+</div>
+</div>
 
 
+
+<div class="ml-10 space-y-3 rounded-md border bg-muted/30 p-4">
+    <div class="space-y-1">
+        <h3 class="text-sm font-semibold">Header Alignment</h3>
+
+        <div class="flex gap-1">
+            <button
+                v-for="alignment in ['left', 'center', 'right'] as const"
+                :key="alignment"
+                type="button"
+                @click="updateHeaderAlignment(column, alignment)"
+                :class="[
+                    'rounded-md border p-2',
+                    (column.settings?.header_alignment ?? 'center') === alignment
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-background hover:bg-muted'
+                ]"
+                :title="alignment"
+            >
+                <icon
+                    :name="`align-${alignment}`"
+                    size="sm"
+                />
+            </button>
+        </div>
+    </div>
+
+    <div class="space-y-1">
+        <h3 class="text-sm font-semibold">Data Alignment</h3>
+
+        <div class="flex gap-1">
+            <button
+                v-for="alignment in ['left', 'center', 'right'] as const"
+                :key="alignment"
+                type="button"
+                @click="updateColumnAlignment(column, alignment)"
+                :class="[
+                    'rounded-md border p-2',
+                    (column.settings?.alignment ?? 'left') === alignment
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-background hover:bg-muted'
+                ]"
+                :title="alignment"
+            >
+                <icon
+                    :name="`align-${alignment}`"
+                    size="sm"
+                />
+            </button>
+        </div>
     </div>
 </div>
+
+    
 
 
 
@@ -866,12 +945,21 @@ function formatColumnValue(
 
 <thead class="bg-muted">
     <tr>
-        <th
-            v-for="column in workspace.columns.filter(c => c.is_visible)"
-            :key="column.id"
-            class="border-b p-3 cursor-pointer hover:bg-muted/70"
-            @click="sortRecords(column.key)"
-        >
+
+<th
+    v-for="column in workspace.columns.filter(c => c.is_visible)"
+    :key="column.id"
+    :class="[
+        'border-b p-3 cursor-pointer hover:bg-muted/70',
+        {
+            'text-left': (column.settings?.header_alignment ?? 'center') === 'left',
+            'text-center': (column.settings?.header_alignment ?? 'center') === 'center',
+            'text-right': column.settings?.header_alignment === 'right',
+        }
+    ]"
+    @click="sortRecords(column.key)"
+>
+
             {{ column.label }}
             <span v-if="sortColumn === column.key">
                 {{ sortDirection === 'asc' ? '↑' : '↓' }}
@@ -890,14 +978,24 @@ function formatColumnValue(
 <td
     v-for="column in workspace.columns.filter(c => c.is_visible)"
     :key="column.id"
-    class="border-b p-2 whitespace-pre-line"
+:class="[
+    'border-b p-2 whitespace-pre-line',
+    {
+        'text-left': (column.settings?.alignment ?? 'left') === 'left',
+        'text-center': column.settings?.alignment === 'center',
+        'text-right': column.settings?.alignment === 'right',
+    }
+]"
 >
 
 <template v-if="editingRecordId === record.id && !column.is_unique && !column.is_system">
     <select
         v-if="column.type === 'boolean'"
         v-model="editData[column.key]"
-        class="w-full rounded border bg-background px-2 py-1 text-foreground"
+        :class="[
+    'w-full rounded border bg-background px-2 py-1 text-foreground',
+    `text-${column.settings?.alignment ?? 'left'}`
+]"
     >
         <option value="true">
             {{ column.settings?.true_label || 'Yes' }}
@@ -911,7 +1009,10 @@ function formatColumnValue(
         v-else
         v-model="editData[column.key]"
         :type="column.type === 'number' ? 'number' : column.type === 'date' ? 'date' : 'text'"
-        class="w-full rounded border px-2 py-1"
+        :class="[
+    'w-full rounded border px-2 py-1',
+    `text-${column.settings?.alignment ?? 'left'}`
+]"
     />
 </template>
 

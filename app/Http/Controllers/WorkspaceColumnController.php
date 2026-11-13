@@ -73,8 +73,10 @@ if ($workspaceColumn->is_system && $request->has('label')) {
         'column' => 'System columns cannot be renamed.',
     ]);
 }
-
-if ($request->has('settings') && ! in_array($workspaceColumn->type, ['number', 'boolean'], true)) {
+if (
+    $request->has('settings')
+    && ! in_array($workspaceColumn->type, ['text', 'number', 'date', 'boolean'], true)
+) {
     return back()->withErrors([
         'column' => 'Formatting settings are not available for this column type.',
     ]);
@@ -96,6 +98,8 @@ $data = $request->validate([
     'settings.true_label' => ['sometimes', 'string', 'max:50'],
     'settings.false_label' => ['sometimes', 'string', 'max:50'],
     'settings.default_value' => ['sometimes', 'nullable', Rule::in(['', 'true', 'false'])],
+    'settings.alignment' => ['sometimes', Rule::in(['left', 'center', 'right'])],
+    'settings.header_alignment' => ['sometimes', Rule::in(['left', 'center', 'right'])],
 ]);
 
         $workspaceColumn->update($data);
