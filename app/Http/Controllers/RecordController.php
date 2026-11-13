@@ -213,6 +213,7 @@ public function export(Request $request, Workspace $workspace)
     );
 
     $columns = $workspace->columns()
+        ->where('is_system', false)
         ->orderBy('sort_order')
         ->get();
 
@@ -226,11 +227,7 @@ public function export(Request $request, Workspace $workspace)
         $row = [];
 
 foreach ($columns as $column) {
-    $row[] = match ($column->key) {
-        'created_at' => $record->created_at,
-        'updated_at' => $record->updated_at,
-        default => $record->data[$column->key] ?? '',
-    };
+    $row[] = $record->data[$column->key] ?? '';
 }
 
         fputcsv($file, $row);
@@ -263,9 +260,19 @@ public function import(Request $request, Workspace $workspace)
         ->orderBy('sort_order')
         ->get();
 
-    $file = fopen($request->file('file')->getRealPath(), 'r');
+$contents = file_get_contents($request->file('file')->getRealPath());
 
-    $headers = fgetcsv($file);
+$contents = mb_convert_encoding($contents, 'UTF-8', 'Windows-1252');
+
+$file = fopen('php://temp', 'r+');
+fwrite($file, $contents);
+rewind($file);
+
+$headers = fgetcsv($file);
+
+if (isset($headers[0])) {
+    $headers[0] = preg_replace('/^\xEF\xBB\xBF/', '', $headers[0]);
+}
 
     if (!$headers) {
         fclose($file);
@@ -305,7 +312,18 @@ public function import(Request $request, Workspace $workspace)
 
     while (($row = fgetcsv($file)) !== false) {
         $rowNumber++;
+$assignedIndex = $columns->search(
+    fn ($column) => $column->key === 'assigned_to'
+);
 
+if ($assignedIndex !== false) {
+    logger()->debug('CSV assigned_to diagnostic', [
+        'value' => $row[$assignedIndex] ?? null,
+        'hex' => isset($row[$assignedIndex])
+            ? bin2hex($row[$assignedIndex])
+            : null,
+    ]);
+}
         if (count($row) === 1 && trim((string) $row[0]) === '') {
             continue;
         }

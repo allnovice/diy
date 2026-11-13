@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { onMounted, onUnmounted, ref } from 'vue';
 
 interface WorkspaceColumn {
     id: number;
@@ -38,6 +38,26 @@ filters: {
 }>();
 
 const showColumnManager = ref(false);
+
+const csvFileInput = ref<HTMLInputElement | null>(null);
+
+function handleManageColumns() {
+    showColumnManager.value = !showColumnManager.value;
+}
+
+function handleUploadCsv() {
+    csvFileInput.value?.click();
+}
+
+onMounted(() => {
+    window.addEventListener('workspace:manage-columns', handleManageColumns);
+    window.addEventListener('workspace:upload-csv', handleUploadCsv);
+});
+
+onUnmounted(() => {
+    window.removeEventListener('workspace:manage-columns', handleManageColumns);
+    window.removeEventListener('workspace:upload-csv', handleUploadCsv);
+});
 
 const search = ref(props.filters.search ?? '');
 const sortColumn = ref(
@@ -219,7 +239,15 @@ async function previewCsv(file: File) {
     csvPreview.value = [];
     csvError.value = '';
 
-    const rows = parseCsv(await file.text());
+const buffer = await file.arrayBuffer();
+
+let text = new TextDecoder('utf-8').decode(buffer);
+
+if (text.includes('\uFFFD')) {
+    text = new TextDecoder('windows-1252').decode(buffer);
+}
+
+const rows = parseCsv(text);
 
     if (rows.length < 2) {
         csvError.value = 'CSV contains no records.';
@@ -357,43 +385,6 @@ function formatDate(value: string | null): string {
 
 
 
-<div class="space-y-4 p-4 md:p-6">
-    <!-- Workspace heading -->
-    <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-            <h1 class="text-xl font-semibold">
-                {{ workspace.name }}
-            </h1>
-            <p class="text-sm text-muted-foreground">
-                {{ workspace.description || 'No description provided.' }}
-            </p>
-        </div>
-
-        <button
-            type="button"
-            @click="showColumnManager = !showColumnManager"
-            class="rounded-md border px-3 py-2 text-sm hover:bg-muted"
-        >
-            Manage Columns
-        </button>
-    </div>
-
-    <!-- Search and actions -->
-    <div class="flex flex-wrap items-center gap-2">
-
-        <a
-            :href="`/workspace/${workspace.id}/export`"
-            class="rounded-md border px-3 py-2 text-sm hover:bg-muted"
-        >
-            Export CSV
-        </a>
-    </div>
-</div>
-
-
-
-
-
 
             <div v-if="showColumnManager" class="space-y-4 rounded-lg border p-4">
                 <h2 class="font-semibold">Manage Columns</h2>
@@ -502,39 +493,30 @@ function formatDate(value: string | null): string {
 
 
 
-
-<div class="rounded-lg border p-4 space-y-4">
+<div class="space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-            <h2 class="font-semibold">Records</h2>
-            <p class="text-sm text-muted-foreground">
-                {{ records.total }} total records
-            </p>
-        </div>
 
-        <div class="flex flex-wrap gap-2">
-            <button
-                type="button"
-                class="rounded-md border px-3 py-2 text-sm"
-                @click="downloadTemplate"
-            >
-                Download Template
-            </button>
 
-            <label class="cursor-pointer rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground">
-                Upload CSV
-                <input
-                    type="file"
-                    accept=".csv,text/csv"
-                    class="hidden"
-                    @change="(event) => {
-                        const file = (event.target as HTMLInputElement).files?.[0];
-                        if (file) previewCsv(file);
-                    }"
-                />
-            </label>
+        <div class="flex flex-wrap items-center gap-1">
+
+
         </div>
     </div>
+</div>
+
+<input
+    ref="csvFileInput"
+    type="file"
+    accept=".csv,text/csv"
+    class="hidden"
+    @change="(event) => {
+        const file = (event.target as HTMLInputElement).files?.[0];
+        if (file) previewCsv(file);
+    }"
+/>
+
+
+
 
     <div v-if="csvError" class="rounded-md border border-destructive p-3 text-sm text-destructive">
         {{ csvError }}
@@ -660,7 +642,7 @@ function formatDate(value: string | null): string {
 <td
     v-for="column in workspace.columns.filter(c => c.is_visible)"
     :key="column.id"
-    class="border-b p-2"
+    class="border-b p-2 whitespace-pre-line"
 >
     <template v-if="editingRecordId === record.id && !column.is_unique && !column.is_system">
         <input
@@ -744,7 +726,7 @@ function formatDate(value: string | null): string {
                 'pointer-events-none opacity-40': !link.url
             }"
         />
-    </div>
+    
 </div>
 
 

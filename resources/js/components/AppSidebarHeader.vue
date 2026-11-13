@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import type { BreadcrumbItem } from '@/types';
@@ -9,7 +9,7 @@ type Props = {
     breadcrumbs?: BreadcrumbItem[];
 };
 
-const props = withDefaults(defineProps<Props>(), {
+withDefaults(defineProps<Props>(), {
     breadcrumbs: () => [],
 });
 
@@ -21,9 +21,11 @@ const page = usePage<{
 
 const search = ref(page.props.filters?.search ?? '');
 const showResults = ref(false);
+const showActions = ref(false);
 
 const isDashboard = computed(() => page.component === 'Dashboard');
 const currentWorkspace = computed(() => page.props.workspace);
+
 const showSearch = computed(
     () => isDashboard.value || !!currentWorkspace.value,
 );
@@ -43,6 +45,7 @@ watch(
     () => {
         search.value = page.props.filters?.search ?? '';
         showResults.value = false;
+        showActions.value = false;
     },
 );
 
@@ -64,16 +67,34 @@ function submitSearch() {
         );
     }
 }
+
+function manageColumns() {
+    window.dispatchEvent(new CustomEvent('workspace:manage-columns'));
+    showActions.value = false;
+}
+
+function uploadCsv() {
+    window.dispatchEvent(new CustomEvent('workspace:upload-csv'));
+    showActions.value = false;
+}
 </script>
 
 <template>
     <header
-        class="flex h-16 shrink-0 items-center gap-2 border-b border-sidebar-border/70 px-4 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12"
+        class="sticky top-0 z-40 flex h-16 shrink-0 items-center gap-3 border-b border-sidebar-border/70 bg-background px-4 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12"
     >
         <div class="flex min-w-0 items-center gap-2">
             <SidebarTrigger class="-ml-1" />
+
+            <span
+                v-if="currentWorkspace"
+                class="truncate text-sm font-medium"
+            >
+                {{ currentWorkspace.name }}
+            </span>
+
             <Breadcrumbs
-                v-if="breadcrumbs.length > 0"
+                v-else-if="breadcrumbs.length > 0"
                 :breadcrumbs="breadcrumbs"
             />
         </div>
@@ -98,7 +119,7 @@ function submitSearch() {
                     v-for="workspace in filteredWorkspaces"
                     :key="workspace.id"
                     :href="`/workspace/${workspace.id}`"
-                    class="block rounded px-3 py-2 text-sm hover:bg-muted"
+                    class="block rounded-md px-3 py-2 text-sm hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                 >
                     {{ workspace.name }}
                 </Link>
@@ -109,6 +130,52 @@ function submitSearch() {
                 >
                     No workspaces found.
                 </p>
+            </div>
+        </div>
+
+        <div v-if="currentWorkspace" class="relative">
+            <button
+                type="button"
+                class="flex h-9 items-center gap-2 rounded-md px-3 text-sm transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                @click="showActions = !showActions"
+            >
+                Actions
+                <span class="text-xs">▾</span>
+            </button>
+
+            <div
+                v-if="showActions"
+                class="absolute right-0 z-50 mt-2 w-48 rounded-md border bg-background p-1 shadow-lg"
+            >
+                <button
+                    type="button"
+                    class="w-full rounded-md px-3 py-2 text-left text-sm hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                    @click="manageColumns"
+                >
+                    Manage Columns
+                </button>
+
+                <a
+                    :href="`/workspace/${currentWorkspace.id}/export`"
+                    class="block rounded-md px-3 py-2 text-sm hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                >
+                    Export CSV
+                </a>
+
+                <a
+                    :href="`/workspace/${currentWorkspace.id}/template`"
+                    class="block rounded-md px-3 py-2 text-sm hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                >
+                    Download Template
+                </a>
+
+                <button
+                    type="button"
+                    class="w-full rounded-md px-3 py-2 text-left text-sm hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                    @click="uploadCsv"
+                >
+                    Upload CSV
+                </button>
             </div>
         </div>
     </header>
