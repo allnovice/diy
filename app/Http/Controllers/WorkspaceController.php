@@ -12,6 +12,18 @@ use Illuminate\Http\RedirectResponse;
 
 class WorkspaceController extends Controller
 {
+public function index(Request $request): Response
+{
+    $workspaces = $request->user()
+        ->workspaces()
+        ->withCount('records')
+        ->orderBy('name')
+        ->get();
+
+    return Inertia::render('Workspaces/Index', [
+        'workspaces' => $workspaces,
+    ]);
+}
     public function create(): Response
     {
         return Inertia::render('Workspaces/Create');

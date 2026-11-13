@@ -20,6 +20,9 @@ Route::get('dashboard', function (\Illuminate\Http\Request $request) {
 Route::get('workspace/create', [WorkspaceController::class, 'create'])
     ->name('workspace.create');
 
+Route::get('workspaces', [WorkspaceController::class, 'index'])
+    ->name('workspaces.index');
+
 Route::post('workspace', [WorkspaceController::class, 'store'])
     ->name('workspace.store');
 

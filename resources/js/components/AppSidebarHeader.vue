@@ -24,10 +24,13 @@ const showResults = ref(false);
 const showActions = ref(false);
 
 const isDashboard = computed(() => page.component === 'Dashboard');
+const isWorkspacesPage = computed(
+    () => page.component === 'Workspaces/Index',
+);
 const currentWorkspace = computed(() => page.props.workspace);
 
 const showSearch = computed(
-    () => isDashboard.value || !!currentWorkspace.value,
+    () => isDashboard.value || isWorkspacesPage.value || !!currentWorkspace.value,
 );
 
 const filteredWorkspaces = computed(() => {
@@ -86,12 +89,19 @@ function uploadCsv() {
         <div class="flex min-w-0 items-center gap-2">
             <SidebarTrigger class="-ml-1" />
 
-            <span
-                v-if="currentWorkspace"
-                class="truncate text-sm font-medium"
-            >
-                {{ currentWorkspace.name }}
-            </span>
+<span
+    v-if="currentWorkspace || isWorkspacesPage"
+    class="truncate text-sm font-medium"
+>
+    {{ currentWorkspace?.name ?? 'Workspaces' }}
+</span>
+
+<span
+    v-else-if="isDashboard"
+    class="text-sm font-medium"
+>
+    Dashboard
+</span>
 
             <Breadcrumbs
                 v-else-if="breadcrumbs.length > 0"
