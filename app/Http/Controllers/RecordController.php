@@ -91,7 +91,8 @@ public function update(Request $request, Workspace $workspace, Record $record)
 
         $value = trim((string) $request->input($column->key));
 
-        if ($column->is_required && $value === '') {
+if ($column->is_required && $value === '') {
+
             return back()->withErrors([
                 $column->key => "{$column->label} is required.",
             ]);
@@ -114,7 +115,7 @@ public function update(Request $request, Workspace $workspace, Record $record)
             }
         }
 
-        $data[$column->key] = $value;
+$data[$column->key] = $value;
     }
 
     $record->update(['data' => $data]);
@@ -340,7 +341,10 @@ if ($assignedIndex !== false) {
         foreach ($columns as $index => $column) {
             $value = trim((string) ($row[$index] ?? ''));
 
-            if ($column->is_required && $value === '') {
+$hasBooleanDefault = $column->type === 'boolean'
+    && in_array($column->settings['default_value'] ?? '', ['true', 'false'], true);
+
+if ($column->is_required && $value === '' && ! $hasBooleanDefault) {
                 fclose($file);
                 return back()->withErrors([
                     'file' => "Row {$rowNumber}: {$column->label} is required.",
@@ -404,6 +408,16 @@ if ($assignedIndex !== false) {
                 }
             }
         }
+
+foreach ($columns as $column) {
+    if ($column->type === 'boolean' && ($data[$column->key] ?? '') === '') {
+        $defaultValue = $column->settings['default_value'] ?? '';
+
+        if (in_array($defaultValue, ['true', 'false'], true)) {
+            $data[$column->key] = $defaultValue;
+        }
+    }
+}
 
         $newRecords[] = [
             'workspace_id' => $workspace->id,

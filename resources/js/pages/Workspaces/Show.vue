@@ -11,6 +11,15 @@ interface WorkspaceColumn {
     is_required: boolean;
     is_visible: boolean;
     sort_order: number;
+settings?: {
+    format?: 'number' | 'currency';
+    currency?: string;
+    decimals?: number;
+    thousands_separator?: boolean;
+    true_label?: string;
+    false_label?: string;
+    default_value?: '' | 'true' | 'false';
+} | null;
 }
 
 const props = defineProps<{
@@ -38,7 +47,7 @@ filters: {
 }>();
 
 const showColumnManager = ref(false);
-
+const expandedFormatting = ref<number | null>(null);
 const csvFileInput = ref<HTMLInputElement | null>(null);
 
 function handleManageColumns() {
@@ -97,6 +106,11 @@ function searchRecords() {
 const columnForm = useForm({
     label: '',
     type: 'text',
+    settings: {
+        true_label: 'Yes',
+        false_label: 'No',
+        default_value: '',
+    },
 });
 
 function addColumn() {
@@ -109,6 +123,36 @@ function addColumn() {
 function updateColumn(column: WorkspaceColumn, data: object) {
     router.patch(`/workspace-columns/${column.id}`, data, {
         preserveScroll: true,
+    });
+}
+
+function updateNumberSettings(
+    column: WorkspaceColumn,
+    changes: Partial<NonNullable<WorkspaceColumn['settings']>>,
+) {
+    updateColumn(column, {
+        settings: {
+            format: 'number',
+            currency: 'PHP',
+            decimals: 2,
+            thousands_separator: true,
+            ...column.settings,
+            ...changes,
+        },
+    });
+}
+
+function updateBooleanSettings(
+    column: WorkspaceColumn,
+    changes: Partial<NonNullable<WorkspaceColumn['settings']>>,
+) {
+    updateColumn(column, {
+        settings: {
+            true_label: 'Yes',
+            false_label: 'No',
+            ...column.settings,
+            ...changes,
+        },
     });
 }
 
@@ -376,6 +420,35 @@ function formatDate(value: string | null): string {
         hour12: true,
     });
 }
+function formatColumnValue(
+    column: WorkspaceColumn,
+    value: string | number | null | undefined,
+): string {
+    if (value === null || value === undefined || String(value).trim() === '') {
+        return '';
+    }
+
+    const number = Number(value);
+
+    if (!Number.isFinite(number)) {
+        return String(value);
+    }
+
+    const decimals = column.settings?.decimals ?? 2;
+
+    const options: Intl.NumberFormatOptions = {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+        useGrouping: column.settings?.thousands_separator ?? true,
+    };
+
+    if (column.settings?.format === 'currency') {
+        options.style = 'currency';
+        options.currency = column.settings.currency ?? 'PHP';
+    }
+
+    return new Intl.NumberFormat('en-PH', options).format(number);
+}
 </script>
 
 <template>
@@ -399,13 +472,38 @@ function formatDate(value: string | null): string {
 
                     <select
                         v-model="columnForm.type"
-                        class="rounded-md border px-3 py-2"
+                        class="rounded-md border border-input bg-background px-3 py-2 text-foreground"
                     >
-                        <option value="text">Text</option>
-                        <option value="number">Number</option>
-                        <option value="date">Date</option>
-                        <option value="boolean">Yes/No</option>
+<option value="text" class="bg-background text-foreground">Text</option>
+<option value="number" class="bg-background text-foreground">Number</option>
+<option value="date" class="bg-background text-foreground">Date</option>
+<option value="boolean" class="bg-background text-foreground">Boolean</option>
                     </select>
+
+<template v-if="columnForm.type === 'boolean'">
+    <input
+        v-model="columnForm.settings.true_label"
+        placeholder="True label"
+        class="w-32 rounded-md border bg-background px-3 py-2"
+        required
+    />
+
+    <input
+        v-model="columnForm.settings.false_label"
+        placeholder="False label"
+        class="w-32 rounded-md border bg-background px-3 py-2"
+        required
+    />
+
+    <select
+        v-model="columnForm.settings.default_value"
+        class="rounded-md border bg-background px-3 py-2"
+    >
+        <option value="">No default</option>
+        <option value="true">{{ columnForm.settings.true_label || 'True' }}</option>
+        <option value="false">{{ columnForm.settings.false_label || 'False' }}</option>
+    </select>
+</template>
 
                     <button
                         type="submit"
@@ -425,6 +523,7 @@ function formatDate(value: string | null): string {
                     :key="column.id"
                     class="flex flex-wrap items-center gap-3 border-t py-3"
                 >
+<div class="flex flex-wrap items-center gap-3">
                     <div class="flex gap-1">
                         <button
                             type="button"
@@ -488,7 +587,156 @@ function formatDate(value: string | null): string {
                     >
                         Delete
                     </button>
-                </div>
+<button
+    v-if="column.type === 'number'"
+    type="button"
+    @click="expandedFormatting = expandedFormatting === column.id ? null : column.id"
+    class="rounded-md border px-3 py-2 text-sm"
+>
+    {{ expandedFormatting === column.id ? 'Hide Formatting' : 'Number Formatting' }}
+</button>
+<button
+    v-if="column.type === 'boolean'"
+    type="button"
+    @click="expandedFormatting = expandedFormatting === column.id ? null : column.id"
+    class="rounded-md border px-3 py-2 text-sm"
+>
+    {{ expandedFormatting === column.id ? 'Hide Formatting' : 'Boolean Formatting' }}
+</button>
+</div>
+<div
+    v-if="expandedFormatting === column.id && column.type === 'number'"
+    class="ml-10 space-y-3 rounded-md border bg-muted/30 p-4"
+>
+    <h3 class="text-sm font-semibold">Number Formatting</h3>
+
+    <div class="flex flex-wrap gap-3">
+        <label class="space-y-1 text-sm">
+            <span class="block">Format</span>
+            <select
+                :value="column.settings?.format ?? 'number'"
+                @change="updateNumberSettings(column, {
+                    format: ($event.target as HTMLSelectElement).value as 'number' | 'currency'
+                })"
+                class="rounded-md border px-3 py-2"
+            >
+                <option value="number">Number</option>
+                <option value="currency">Currency</option>
+            </select>
+        </label>
+
+        <label
+            v-if="column.settings?.format === 'currency'"
+            class="space-y-1 text-sm"
+        >
+            <span class="block">Currency</span>
+            <select
+                :value="column.settings?.currency ?? 'PHP'"
+                @change="updateNumberSettings(column, {
+                    currency: ($event.target as HTMLSelectElement).value
+                })"
+                class="rounded-md border px-3 py-2"
+            >
+                <option value="PHP">PHP (₱)</option>
+                <option value="USD">USD ($)</option>
+                <option value="EUR">EUR (€)</option>
+                <option value="GBP">GBP (£)</option>
+                <option value="JPY">JPY (¥)</option>
+                <option value="CAD">CAD ($)</option>
+                <option value="AUD">AUD ($)</option>
+                <option value="SGD">SGD ($)</option>
+            </select>
+        </label>
+
+        <label class="space-y-1 text-sm">
+            <span class="block">Decimal places</span>
+            <select
+                :value="column.settings?.decimals ?? 2"
+                @change="updateNumberSettings(column, {
+                    decimals: Number(($event.target as HTMLSelectElement).value)
+                })"
+                class="rounded-md border px-3 py-2"
+            >
+                <option value="0">0</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+            </select>
+        </label>
+
+        <label class="flex items-center gap-2 text-sm">
+            <input
+                type="checkbox"
+                :checked="column.settings?.thousands_separator ?? true"
+                @change="updateNumberSettings(column, {
+                    thousands_separator: ($event.target as HTMLInputElement).checked
+                })"
+            />
+            Thousands separator
+        </label>
+    </div>
+</div>
+
+
+<div
+    v-if="expandedFormatting === column.id && column.type === 'boolean'"
+    class="ml-10 space-y-3 rounded-md border bg-muted/30 p-4"
+>
+    <h3 class="text-sm font-semibold">Boolean Formatting</h3>
+
+    <div class="flex flex-wrap gap-3">
+        <label class="space-y-1 text-sm">
+            <span class="block">True label</span>
+            <input
+                :value="column.settings?.true_label ?? 'Yes'"
+                @change="updateBooleanSettings(column, {
+                    true_label: ($event.target as HTMLInputElement).value
+                })"
+                class="w-40 rounded-md border bg-background px-3 py-2"
+                maxlength="50"
+            />
+        </label>
+
+        <label class="space-y-1 text-sm">
+            <span class="block">False label</span>
+            <input
+                :value="column.settings?.false_label ?? 'No'"
+                @change="updateBooleanSettings(column, {
+                    false_label: ($event.target as HTMLInputElement).value
+                })"
+                class="w-40 rounded-md border bg-background px-3 py-2"
+                maxlength="50"
+            />
+        </label>
+
+
+<label class="space-y-1 text-sm">
+    <span class="block">Default value</span>
+    <select
+        :value="column.settings?.default_value ?? ''"
+        @change="updateBooleanSettings(column, {
+            default_value: ($event.target as HTMLSelectElement).value as '' | 'true' | 'false'
+        })"
+        class="rounded-md border bg-background px-3 py-2"
+    >
+        <option value="">No default</option>
+        <option value="true">
+            {{ column.settings?.true_label || 'Yes' }}
+        </option>
+        <option value="false">
+            {{ column.settings?.false_label || 'No' }}
+        </option>
+    </select>
+</label>
+
+
+    </div>
+</div>
+
+
+
+</div>
             </div>
 
 
@@ -644,23 +892,47 @@ function formatDate(value: string | null): string {
     :key="column.id"
     class="border-b p-2 whitespace-pre-line"
 >
-    <template v-if="editingRecordId === record.id && !column.is_unique && !column.is_system">
-        <input
-            v-model="editData[column.key]"
-            :type="column.type === 'number' ? 'number' : column.type === 'date' ? 'date' : 'text'"
-            class="w-full rounded border px-2 py-1"
-        />
-    </template>
 
-    <template v-else>
-        {{
-            column.key === 'created_at'
-                ? formatDate(record.created_at)
-                : column.key === 'updated_at'
-                    ? formatDate(record.updated_at)
-                    : record.data?.[column.key] ?? ''
-        }}
-    </template>
+<template v-if="editingRecordId === record.id && !column.is_unique && !column.is_system">
+    <select
+        v-if="column.type === 'boolean'"
+        v-model="editData[column.key]"
+        class="w-full rounded border bg-background px-2 py-1 text-foreground"
+    >
+        <option value="true">
+            {{ column.settings?.true_label || 'Yes' }}
+        </option>
+        <option value="false">
+            {{ column.settings?.false_label || 'No' }}
+        </option>
+    </select>
+
+    <input
+        v-else
+        v-model="editData[column.key]"
+        :type="column.type === 'number' ? 'number' : column.type === 'date' ? 'date' : 'text'"
+        class="w-full rounded border px-2 py-1"
+    />
+</template>
+
+<template v-else>
+    {{
+        column.key === 'created_at'
+            ? formatDate(record.created_at)
+            : column.key === 'updated_at'
+                ? formatDate(record.updated_at)
+                : column.type === 'number'
+                    ? formatColumnValue(column, record.data?.[column.key])
+                    : column.type === 'boolean'
+                        ? String(record.data?.[column.key]) === 'true'
+                            ? column.settings?.true_label || 'Yes'
+                            : String(record.data?.[column.key]) === 'false'
+                                ? column.settings?.false_label || 'No'
+                                : ''
+                        : record.data?.[column.key] ?? ''
+    }}
+</template>
+
 </td>
                 
 <td class="border-b p-2 whitespace-nowrap">

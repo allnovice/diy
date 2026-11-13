@@ -17,6 +17,7 @@ class WorkspaceColumn extends Model
         'is_visible',
         'sort_order',
         'is_system',
+        'settings',
     ];
 
     protected function casts(): array
@@ -26,6 +27,7 @@ class WorkspaceColumn extends Model
             'is_required' => 'boolean',
             'is_visible' => 'boolean',
             'is_system' => 'boolean',
+            'settings' => 'array',
         ];
     }
 

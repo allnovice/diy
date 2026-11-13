@@ -15,10 +15,15 @@ class WorkspaceColumnController extends Controller
     {
         $this->authorizeWorkspace($request, $workspace);
 
-        $data = $request->validate([
-            'label' => ['required', 'string', 'max:100'],
-            'type' => ['required', Rule::in(['text', 'number', 'date', 'boolean'])],
-        ]);
+$data = $request->validate([
+    'label' => ['required', 'string', 'max:100'],
+    'type' => ['required', Rule::in(['text', 'number', 'date', 'boolean'])],
+
+    'settings' => ['sometimes', 'array'],
+    'settings.true_label' => ['required_if:type,boolean', 'nullable', 'string', 'max:50'],
+    'settings.false_label' => ['required_if:type,boolean', 'nullable', 'string', 'max:50'],
+    'settings.default_value' => ['nullable', Rule::in(['', 'true', 'false'])],
+]);
 
         $key = str()->slug($data['label'], '_');
 
@@ -28,12 +33,19 @@ class WorkspaceColumnController extends Controller
             ]);
         }
 
-        $workspace->columns()->create([
-            'key' => $key,
-            'label' => $data['label'],
-            'type' => $data['type'],
-            'sort_order' => ($workspace->columns()->max('sort_order') ?? -1) + 1,
-        ]);
+$workspace->columns()->create([
+    'key' => $key,
+    'label' => $data['label'],
+    'type' => $data['type'],
+    'settings' => $data['type'] === 'boolean'
+        ? ($data['settings'] ?? [
+            'true_label' => 'Yes',
+            'false_label' => 'No',
+            'default_value' => '',
+        ])
+        : null,
+    'sort_order' => ($workspace->columns()->max('sort_order') ?? -1) + 1,
+]);
 
         return back();
     }
@@ -61,11 +73,30 @@ if ($workspaceColumn->is_system && $request->has('label')) {
         'column' => 'System columns cannot be renamed.',
     ]);
 }
-        $data = $request->validate([
-            'label' => ['sometimes', 'required', 'string', 'max:100'],
-            'is_visible' => ['sometimes', 'boolean'],
-            'is_required' => ['sometimes', 'boolean'],
-        ]);
+
+if ($request->has('settings') && ! in_array($workspaceColumn->type, ['number', 'boolean'], true)) {
+    return back()->withErrors([
+        'column' => 'Formatting settings are not available for this column type.',
+    ]);
+}
+
+$data = $request->validate([
+    'label' => ['sometimes', 'required', 'string', 'max:100'],
+    'is_visible' => ['sometimes', 'boolean'],
+    'is_required' => ['sometimes', 'boolean'],
+
+    'settings' => ['sometimes', 'array'],
+    'settings.format' => ['sometimes', Rule::in(['number', 'currency'])],
+    'settings.currency' => [
+        'sometimes',
+        Rule::in(['PHP', 'USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'SGD']),
+    ],
+    'settings.decimals' => ['sometimes', 'integer', 'between:0,4'],
+    'settings.thousands_separator' => ['sometimes', 'boolean'],
+    'settings.true_label' => ['sometimes', 'string', 'max:50'],
+    'settings.false_label' => ['sometimes', 'string', 'max:50'],
+    'settings.default_value' => ['sometimes', 'nullable', Rule::in(['', 'true', 'false'])],
+]);
 
         $workspaceColumn->update($data);
 
