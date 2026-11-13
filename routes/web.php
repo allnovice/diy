@@ -29,6 +29,9 @@ Route::post('workspace', [WorkspaceController::class, 'store'])
 Route::get('workspace/{workspace}', [RecordController::class, 'index'])
     ->name('workspace.show');
 
+Route::patch('workspace/{workspace}', [WorkspaceController::class, 'update'])
+    ->name('workspace.update');
+
 Route::post('workspace/{workspace}/columns', [WorkspaceColumnController::class, 'store'])
     ->name('workspace.columns.store');
 

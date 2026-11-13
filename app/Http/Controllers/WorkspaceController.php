@@ -77,6 +77,19 @@ $workspace->columns()->create([
 
         return redirect()->route('dashboard');
     }
+public function update(Request $request, Workspace $workspace): RedirectResponse
+{
+    abort_unless($workspace->user_id === $request->user()->id, 403);
+
+    $validated = $request->validate([
+        'name' => ['required', 'string', 'max:255'],
+        'description' => ['nullable', 'string'],
+    ]);
+
+    $workspace->update($validated);
+
+    return back()->with('success', 'Workspace updated successfully.');
+}
 public function show(Request $request, Workspace $workspace): Response
 {
     abort_unless($workspace->user_id === $request->user()->id, 403);
