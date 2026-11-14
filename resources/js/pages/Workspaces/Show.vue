@@ -1,6 +1,16 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { onMounted, onUnmounted, ref } from 'vue';
+import QrScanner from '@/components/QrScanner.vue';
+import {
+    Pencil,
+    Trash2,
+    Save,
+    XSquare,
+    QrCode,
+    Eye,
+    ScanQrCode,
+} from '@lucide/vue';
 
 interface WorkspaceColumn {
     id: number;
@@ -37,11 +47,13 @@ const props = defineProps<{
         id: number;
         name: string;
         description: string | null;
+        qr_enabled: boolean;
         columns: WorkspaceColumn[];
     };
 records: {
     data: {
         id: number;
+        qr_token: string;
         data: Record<string, string | number | boolean | null>;
         created_at: string;
         updated_at: string;
@@ -57,6 +69,25 @@ filters: {
 }>();
 
 const showColumnManager = ref(false);
+const showQrScanner = ref(false);
+const scanningRecord = ref<Record<string, any> | null>(null);
+const qrResult = ref<'success' | 'failed' | null>(null);
+const openQrMenuRecordId = ref<number | null>(null);
+
+function startQrScan(record: Record<string, any>) {
+    scanningRecord.value = record;
+    qrResult.value = null;
+    showQrScanner.value = true;
+}
+
+function handleQrScanned(value: string) {
+    qrResult.value =
+        value === scanningRecord.value?.qr_token
+            ? 'success'
+            : 'failed';
+
+    showQrScanner.value = false;
+}
 const expandedFormatting = ref<number | null>(null);
 const csvFileInput = ref<HTMLInputElement | null>(null);
 
@@ -71,11 +102,13 @@ function handleUploadCsv() {
 onMounted(() => {
     window.addEventListener('workspace:manage-columns', handleManageColumns);
     window.addEventListener('workspace:upload-csv', handleUploadCsv);
+    window.addEventListener('keydown', handleEditKeydown);
 });
 
 onUnmounted(() => {
     window.removeEventListener('workspace:manage-columns', handleManageColumns);
     window.removeEventListener('workspace:upload-csv', handleUploadCsv);
+    window.removeEventListener('keydown', handleEditKeydown);
 });
 
 const search = ref(props.filters.search ?? '');
@@ -225,6 +258,12 @@ function cancelEditing() {
     editingRecordId.value = null;
     editData.value = {};
 }
+function handleEditKeydown(event: KeyboardEvent) {
+    if (event.key === 'Escape' && editingRecordId.value !== null) {
+        cancelEditing();
+    }
+}
+
 function saveRecord(recordId: number) {
     router.patch(
         `/workspace/${props.workspace.id}/records/${recordId}`,
@@ -1138,38 +1177,92 @@ function updateDateSettings(
                 
 <td class="border-b p-2 whitespace-nowrap">
     <template v-if="editingRecordId === record.id">
-        <button
-            type="button"
-            @click="saveRecord(record.id)"
-            class="rounded bg-primary px-3 py-1 text-primary-foreground"
-        >
-            Save
-        </button>
 
-        <button
-            type="button"
-            @click="cancelEditing"
-            class="ml-2 rounded border px-3 py-1"
-        >
-            Cancel
-        </button>
+<button
+    type="button"
+    @click="saveRecord(record.id)"
+    title="Save"
+    aria-label="Save record"
+    class="rounded p-1.5 text-muted-foreground hover:bg-primary/10 hover:text-primary"
+>
+    <Save class="size-4" />
+</button>
+
+<button
+    type="button"
+    @click="cancelEditing"
+    title="Cancel"
+    aria-label="Cancel editing"
+    class="ml-1 rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+>
+    <XSquare class="size-4" />
+</button>
+
     </template>
 
 <template v-else>
     <button
         type="button"
         @click="startEditing(record)"
-        class="rounded border px-3 py-1"
+        title="Edit"
+        aria-label="Edit record"
+        class="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
     >
-        Edit
+        <Pencil class="size-4" />
     </button>
+
+<div v-if="workspace.qr_enabled" class="relative ml-1 inline-block">
+    <button
+        type="button"
+        @click="
+            openQrMenuRecordId =
+                openQrMenuRecordId === record.id ? null : record.id
+        "
+        title="QR Options"
+        aria-label="QR options"
+        class="rounded p-1.5 text-muted-foreground hover:bg-primary/10 hover:text-primary"
+    >
+        <QrCode class="size-4" />
+    </button>
+
+    <div
+        v-if="openQrMenuRecordId === record.id"
+        class="absolute right-0 top-full z-50 mt-1 flex gap-1 rounded-lg border bg-background p-1 shadow-lg"
+    >
+        <a
+            :href="`/workspace/${workspace.id}/records/${record.id}/qr`"
+            target="_blank"
+            title="View QR"
+            aria-label="View QR"
+            class="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+            @click="openQrMenuRecordId = null"
+        >
+            <Eye class="size-4" />
+        </a>
+
+        <button
+            type="button"
+            @click="
+                openQrMenuRecordId = null;
+                startQrScan(record);
+            "
+            title="Scan"
+            aria-label="Scan"
+            class="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+        >
+            <ScanQrCode class="size-4" />
+        </button>
+    </div>
+</div>
 
     <button
         type="button"
         @click="deleteRecord(record.id)"
-        class="ml-2 rounded border border-destructive px-3 py-1 text-destructive"
+        title="Delete"
+        aria-label="Delete record"
+        class="ml-1 rounded p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
     >
-        Delete
+        <Trash2 class="size-4" />
     </button>
 </template>
 
@@ -1203,6 +1296,56 @@ function updateDateSettings(
 </div>
 
 
-        
+<!-- QR Scanner Dialog -->
+<div
+    v-if="showQrScanner"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+>
+    <div class="w-full max-w-md rounded-xl border bg-background p-6 shadow-xl">
+        <h2 class="mb-4 text-lg font-semibold">
+            Verify Property
+        </h2>
+
+        <p class="mb-4 text-sm text-muted-foreground">
+            Scanning record #{{ scanningRecord?.id }}
+        </p>
+
+        <QrScanner
+            @scanned="handleQrScanned"
+            @close="showQrScanner = false"
+        />
+    </div>
+</div>
+
+<!-- Verification Result -->
+<div
+    v-if="qrResult"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+>
+    <div class="w-full max-w-sm rounded-xl border bg-background p-6 text-center shadow-xl">
+        <h2
+            class="mb-3 text-xl font-semibold"
+            :class="qrResult === 'success' ? 'text-green-600' : 'text-destructive'"
+        >
+            {{ qrResult === 'success' ? 'Verification Successful' : 'Verification Failed' }}
+        </h2>
+
+        <p class="mb-5 text-sm text-muted-foreground">
+            {{
+                qrResult === 'success'
+                    ? 'The scanned QR code matches this property.'
+                    : 'The scanned QR code does not match this property.'
+            }}
+        </p>
+
+        <button
+            type="button"
+            class="rounded-md border px-4 py-2 text-sm"
+            @click="qrResult = null; scanningRecord = null"
+        >
+            Close
+        </button>
+    </div>
+</div>        
     
 </template>

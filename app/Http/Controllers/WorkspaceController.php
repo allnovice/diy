@@ -84,6 +84,7 @@ public function update(Request $request, Workspace $workspace): RedirectResponse
     $validated = $request->validate([
         'name' => ['required', 'string', 'max:255'],
         'description' => ['nullable', 'string'],
+        'qr_enabled' => ['required', 'boolean'],
     ]);
 
     $workspace->update($validated);

@@ -56,6 +56,11 @@ Route::post('workspace/{workspace}/check-duplicates', [RecordController::class, 
 Route::get('workspace/{workspace}/export', [RecordController::class, 'export'])
     ->name('workspace.export');
 
+Route::get(
+    'workspace/{workspace}/records/{record}/qr',
+    [RecordController::class, 'qr']
+)->name('workspace.records.qr');
+
 Route::patch(
     'workspace/{workspace}/records/{record}',
     [RecordController::class, 'update']

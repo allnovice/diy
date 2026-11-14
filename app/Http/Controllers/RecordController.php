@@ -9,6 +9,7 @@ use Inertia\Inertia;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use App\Models\Record;
+use App\Services\QrCodeService;
 
 class RecordController extends Controller
 {
@@ -448,6 +449,30 @@ foreach ($columns as $column) {
     return back()->with(
         'success',
         count($newRecords) . " imported, {$updated} updated, {$skipped} skipped."
+    );
+}
+public function qr(
+    Request $request,
+    Workspace $workspace,
+    Record $record,
+    QrCodeService $qrCodeService
+): Response {
+    abort_unless(
+        (int) $workspace->user_id === (int) $request->user()->id,
+        404
+    );
+
+    abort_unless($workspace->qr_enabled, 404);
+
+    abort_unless(
+        (int) $record->workspace_id === (int) $workspace->id,
+        404
+    );
+
+    return response(
+        $qrCodeService->generate($record->qr_token),
+        200,
+        ['Content-Type' => 'image/svg+xml']
     );
 }
 }

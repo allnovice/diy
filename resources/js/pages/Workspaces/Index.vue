@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { Link, router, useForm } from '@inertiajs/vue3';
-import { Plus, FolderGit2, Pencil } from '@lucide/vue';
+import { Plus, FolderGit2, Pencil, QrCode } from '@lucide/vue';
 
 interface Workspace {
     id: number;
     name: string;
     description: string | null;
     records_count: number;
+    qr_enabled: boolean;
 }
 
 const props = defineProps<{
@@ -20,6 +21,7 @@ const form = useForm({
     id: 0,
     name: '',
     description: '',
+    qr_enabled: false,
 });
 
 function openEdit(workspace: Workspace) {
@@ -28,6 +30,7 @@ function openEdit(workspace: Workspace) {
     form.description = workspace.description ?? '';
     form.clearErrors();
     showEdit.value = true;
+    form.qr_enabled = workspace.qr_enabled;
 }
 
 function saveWorkspace() {
@@ -69,10 +72,19 @@ function saveWorkspace() {
                 class="rounded-xl border p-5 transition-colors hover:bg-muted/50"
             >
                 <Link :href="`/workspace/${workspace.id}`" class="block">
-                    <div class="mb-3 flex items-center gap-3">
-                        <FolderGit2 class="size-5 text-muted-foreground" />
-                        <h2 class="font-semibold">{{ workspace.name }}</h2>
-                    </div>
+                    
+<div class="mb-3 flex items-center gap-3">
+    <FolderGit2 class="size-5 text-muted-foreground" />
+    <h2 class="font-semibold">{{ workspace.name }}</h2>
+
+    <span
+        v-if="workspace.qr_enabled"
+        title="QR Enabled"
+        class="inline-flex items-center rounded-md border p-1 text-muted-foreground"
+    >
+        <QrCode class="size-4" />
+    </span>
+</div>
 
                     <p class="mb-4 min-h-10 text-sm text-muted-foreground">
                         {{ workspace.description || 'No description provided.' }}
@@ -145,6 +157,21 @@ function saveWorkspace() {
                             {{ form.errors.description }}
                         </p>
                     </div>
+
+<div class="flex items-center justify-between rounded-lg border p-4">
+    <div>
+        <p class="text-sm font-medium">Enable QR Codes</p>
+        <p class="text-xs text-muted-foreground">
+            Allow QR generation and scanning for records in this workspace.
+        </p>
+    </div>
+
+    <input
+        v-model="form.qr_enabled"
+        type="checkbox"
+        class="size-5 cursor-pointer accent-primary"
+    />
+</div>
 
                     <div class="flex justify-end gap-2 pt-2">
                         <button

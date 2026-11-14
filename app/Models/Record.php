@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
 
 class Record extends Model
 {
@@ -18,7 +19,12 @@ class Record extends Model
             'data' => 'array',
         ];
     }
-
+protected static function booted(): void
+{
+    static::creating(function (Record $record) {
+        $record->qr_token ??= (string) Str::uuid();
+    });
+}
     public function workspace(): BelongsTo
     {
         return $this->belongsTo(Workspace::class);
