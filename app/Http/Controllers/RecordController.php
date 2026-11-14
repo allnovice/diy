@@ -475,4 +475,56 @@ public function qr(
         ['Content-Type' => 'image/svg+xml']
     );
 }
+public function scanQr(
+    Request $request,
+    Workspace $workspace,
+    Record $record
+): \Illuminate\Http\JsonResponse {
+    abort_unless(
+        (int) $workspace->user_id === (int) $request->user()->id,
+        404
+    );
+
+    abort_unless($workspace->qr_enabled, 404);
+
+    abort_unless(
+        (int) $record->workspace_id === (int) $workspace->id,
+        404
+    );
+
+    $validated = $request->validate([
+        'token' => ['required', 'uuid'],
+    ]);
+
+    // Verify the scanned QR token.
+    if (! hash_equals(
+        (string) $record->qr_token,
+        $validated['token']
+    )) {
+        return response()->json([
+            'verified' => false,
+            'message' => 'QR code does not match this record.',
+        ]);
+    }
+
+    // Execute all configured success actions atomically.
+    $actions = $workspace->qr_settings['success_actions'] ?? [];
+
+    \Illuminate\Support\Facades\DB::transaction(function () use (
+        $workspace,
+        $record,
+        $actions
+    ) {
+        $engine = app(\App\Services\Actions\ActionEngine::class);
+
+        foreach ($actions as $action) {
+            $engine->execute($workspace, $record, $action);
+        }
+    });
+
+    return response()->json([
+        'verified' => true,
+        'message' => 'Verification successful.',
+    ]);
+}
 }

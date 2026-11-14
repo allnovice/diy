@@ -61,6 +61,11 @@ Route::get(
     [RecordController::class, 'qr']
 )->name('workspace.records.qr');
 
+Route::post(
+    'workspace/{workspace}/records/{record}/qr/scan',
+    [RecordController::class, 'scanQr']
+)->name('workspace.records.qr.scan');
+
 Route::patch(
     'workspace/{workspace}/records/{record}',
     [RecordController::class, 'update']

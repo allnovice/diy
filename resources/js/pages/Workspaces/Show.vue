@@ -80,14 +80,44 @@ function startQrScan(record: Record<string, any>) {
     showQrScanner.value = true;
 }
 
-function handleQrScanned(value: string) {
-    qrResult.value =
-        value === scanningRecord.value?.qr_token
-            ? 'success'
-            : 'failed';
-
+async function handleQrScanned(value: string) {
     showQrScanner.value = false;
+
+    try {
+        const response = await fetch(
+            `/workspace/${props.workspace.id}/records/${scanningRecord.value.id}/qr/scan`,
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN':
+                        document.querySelector<HTMLMetaElement>(
+                            'meta[name="csrf-token"]',
+                        )?.content ?? '',
+                },
+                body: JSON.stringify({ token: value }),
+            },
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.message ?? 'Verification failed.');
+        }
+
+        qrResult.value = result.verified ? 'success' : 'failed';
+
+if (result.verified) {
+    router.reload({ only: ['records'] });
 }
+
+    } catch (error) {
+        console.error('QR verification error:', error);
+        qrResult.value = 'failed';
+    }
+}
+
 const expandedFormatting = ref<number | null>(null);
 const csvFileInput = ref<HTMLInputElement | null>(null);
 

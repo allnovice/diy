@@ -16,6 +16,7 @@ public function index(Request $request): Response
 {
     $workspaces = $request->user()
         ->workspaces()
+        ->with(['columns'])
         ->withCount('records')
         ->orderBy('name')
         ->get();
@@ -77,6 +78,7 @@ $workspace->columns()->create([
 
         return redirect()->route('dashboard');
     }
+
 public function update(Request $request, Workspace $workspace): RedirectResponse
 {
     abort_unless($workspace->user_id === $request->user()->id, 403);
@@ -85,12 +87,62 @@ public function update(Request $request, Workspace $workspace): RedirectResponse
         'name' => ['required', 'string', 'max:255'],
         'description' => ['nullable', 'string'],
         'qr_enabled' => ['required', 'boolean'],
+
+        'qr_settings' => ['required', 'array'],
+        'qr_settings.success_actions' => ['required', 'array'],
+
+        'qr_settings.success_actions.*.column_key' => [
+            'required',
+            'string',
+            \Illuminate\Validation\Rule::exists('workspace_columns', 'key')
+                ->where('workspace_id', $workspace->id)
+                ->where('is_system', false)
+                ->where('is_unique', false),
+        ],
+
+
+'qr_settings.success_actions.*.operation' => [
+    'required',
+    'string',
+    'in:set_value,set_true,set_false,current_date,clear_value',
+],
+
+'qr_settings.success_actions.*' => [
+    function ($attribute, $value, $fail) use ($workspace) {
+        $column = $workspace->columns()
+            ->where('key', $value['column_key'] ?? '')
+            ->first();
+
+        if (! $column) {
+            return;
+        }
+
+        $operation = $value['operation'] ?? '';
+
+        $allowed = match ($column->type) {
+            'text', 'number' => ['set_value', 'clear_value'],
+            'date' => ['current_date', 'clear_value'],
+            'boolean' => ['set_true', 'set_false'],
+            default => [],
+        };
+
+        if (! in_array($operation, $allowed, true)) {
+            $fail('This operation is not compatible with the selected column.');
+        }
+    },
+],
+
+
+        'qr_settings.success_actions.*.value' => [
+            'nullable',
+        ],
     ]);
 
     $workspace->update($validated);
 
     return back()->with('success', 'Workspace updated successfully.');
 }
+
 public function show(Request $request, Workspace $workspace): Response
 {
     abort_unless($workspace->user_id === $request->user()->id, 403);

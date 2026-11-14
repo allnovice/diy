@@ -3,12 +3,29 @@ import { ref } from 'vue';
 import { Link, router, useForm } from '@inertiajs/vue3';
 import { Plus, FolderGit2, Pencil, QrCode } from '@lucide/vue';
 
+interface WorkspaceColumn {
+    id: number;
+    label: string;
+    key: string;
+    type: string;
+    is_system: boolean;
+    is_unique: boolean;
+    is_required: boolean;
+}
+
 interface Workspace {
     id: number;
     name: string;
     description: string | null;
     records_count: number;
     qr_enabled: boolean;
+qr_settings: {
+    success_actions: Array<{
+        column_key: string;
+        operation: string;
+        value?: string | number | boolean;
+    }>;
+} | null;
 }
 
 const props = defineProps<{
@@ -22,15 +39,27 @@ const form = useForm({
     name: '',
     description: '',
     qr_enabled: false,
+    qr_settings: {
+        success_actions: [] as Array<{
+            column_key: string;
+            operation: string;
+            value?: string | number | boolean;
+        }>,
+    },
 });
 
+const editingWorkspace = ref<Workspace | null>(null);
 function openEdit(workspace: Workspace) {
+    editingWorkspace.value = workspace;
     form.id = workspace.id;
     form.name = workspace.name;
     form.description = workspace.description ?? '';
+    form.qr_enabled = workspace.qr_enabled;
+    form.qr_settings = workspace.qr_settings ?? {
+        success_actions: [],
+    };
     form.clearErrors();
     showEdit.value = true;
-    form.qr_enabled = workspace.qr_enabled;
 }
 
 function saveWorkspace() {
@@ -40,6 +69,31 @@ function saveWorkspace() {
             showEdit.value = false;
         },
     });
+}
+function availableOperations(type: string) {
+    switch (type) {
+        case 'text':
+        case 'number':
+            return [
+                { value: 'set_value', label: 'Set Value' },
+                { value: 'clear_value', label: 'Clear Value' },
+            ];
+
+        case 'date':
+            return [
+                { value: 'current_date', label: 'Current Date' },
+                { value: 'clear_value', label: 'Clear Value' },
+            ];
+
+        case 'boolean':
+            return [
+                { value: 'set_true', label: 'Set True' },
+                { value: 'set_false', label: 'Set False' },
+            ];
+
+        default:
+            return [];
+    }
 }
 </script>
 
@@ -172,6 +226,93 @@ function saveWorkspace() {
         class="size-5 cursor-pointer accent-primary"
     />
 </div>
+
+<div v-if="form.qr_enabled" class="space-y-4 rounded-lg border p-4">
+    <div>
+        <h3 class="text-sm font-semibold">Successful Scan Actions</h3>
+        <p class="text-xs text-muted-foreground">
+            Choose what happens when a matching QR code is scanned.
+        </p>
+    </div>
+
+    <div
+        v-for="(action, index) in form.qr_settings.success_actions"
+        :key="index"
+        class="flex flex-wrap items-center gap-2"
+    >
+        <select
+            v-model="action.column_key"
+            @change="action.operation = ''"
+            class="rounded-md border bg-background px-3 py-2 text-sm"
+        >
+            <option value="">Select column</option>
+            <option
+                v-for="column in editingWorkspace?.columns.filter(
+                    column => !column.is_system && !column.is_unique
+                )"
+                :key="column.key"
+                :value="column.key"
+            >
+                {{ column.label }} ({{ column.type }})
+            </option>
+        </select>
+
+<select
+    v-model="action.operation"
+    class="rounded-md border bg-background px-3 py-2 text-sm"
+>
+    <option value="">Select operation</option>
+
+    <option
+        v-for="operation in availableOperations(
+            editingWorkspace?.columns.find(
+                column => column.key === action.column_key
+            )?.type ?? ''
+        )"
+        :key="operation.value"
+        :value="operation.value"
+    >
+        {{ operation.label }}
+    </option>
+</select>
+
+<input
+    v-if="action.operation === 'set_value'"
+    v-model="action.value"
+    :type="
+        editingWorkspace?.columns.find(
+            column => column.key === action.column_key
+        )?.type === 'number'
+            ? 'number'
+            : 'text'
+    "
+    placeholder="Enter value"
+    class="min-w-0 flex-1 rounded-md border bg-background px-3 py-2 text-sm"
+/>
+
+        <button
+            type="button"
+            class="rounded-md border px-3 py-2 text-sm text-destructive"
+            @click="form.qr_settings.success_actions.splice(index, 1)"
+        >
+            Remove
+        </button>
+    </div>
+
+    <button
+        type="button"
+        class="rounded-md border px-3 py-2 text-sm"
+        @click="
+            form.qr_settings.success_actions.push({
+                column_key: '',
+                operation: '',
+            })
+        "
+    >
+        + Add Action
+    </button>
+</div>
+
 
                     <div class="flex justify-end gap-2 pt-2">
                         <button
