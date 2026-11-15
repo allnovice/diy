@@ -10,11 +10,34 @@ Route::inertia('/', 'Welcome')->name('home');
 Route::middleware(['auth', 'verified'])->group(function () {
 
 Route::get('dashboard', function (\Illuminate\Http\Request $request) {
-    if (! $request->user()->workspaces()->exists()) {
+    $user = $request->user();
+
+    $workspaces = $user->workspaces();
+
+    if (! $workspaces->exists()) {
         return redirect()->route('workspace.create');
     }
 
-    return \Inertia\Inertia::render('Dashboard');
+    return \Inertia\Inertia::render('Dashboard', [
+    'stats' => [
+        'total_workspaces' => (clone $workspaces)->count(),
+        'total_records' => \App\Models\Record::whereIn(
+            'workspace_id',
+            (clone $workspaces)->select('id')
+        )->count(),
+        'qr_enabled' => (clone $workspaces)
+            ->where('qr_enabled', true)
+            ->count(),
+        'recent_records' => \App\Models\Record::whereIn(
+            'workspace_id',
+            (clone $workspaces)->select('id')
+        )->where('created_at', '>=', now()->subDays(7))->count(),
+    ],
+    'workspaces' => (clone $workspaces)
+        ->withCount('records')
+        ->orderBy('name')
+        ->get(),
+]);
 })->name('dashboard');
 
 Route::get('workspace/create', [WorkspaceController::class, 'create'])
