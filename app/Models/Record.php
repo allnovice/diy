@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Record extends Model
 {
@@ -32,5 +33,9 @@ protected static function booted(): void
 public function group(): BelongsTo
 {
     return $this->belongsTo(RecordGroup::class, 'group_id');
+}
+public function files(): HasMany
+{
+    return $this->hasMany(RecordFile::class);
 }
 }

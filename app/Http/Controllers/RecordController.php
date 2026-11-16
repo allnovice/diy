@@ -68,7 +68,7 @@ if (! $sortColumn) {
     $sort = 'created_at';
     $direction = 'desc';
 }
-    $query = $workspace->records();
+    $query = $workspace->records()->with('files.column');
 
     if ($search) {
         $query->where(function ($q) use ($search, $workspace) {
@@ -171,6 +171,87 @@ return Inertia::render('Workspaces/Show', [
     ],
 ]);
 
+}
+public function store(Request $request, Workspace $workspace)
+{
+    abort_unless(
+        (int) $workspace->user_id === (int) $request->user()->id,
+        404
+    );
+
+    $columns = $workspace->columns()
+        ->where('is_system', false)
+        ->where('type', '!=', 'file')
+        ->orderBy('sort_order')
+        ->get();
+
+    $data = $request->validate([
+        'data' => ['required', 'array'],
+    ]);
+
+    $recordData = [];
+
+    foreach ($columns as $column) {
+        $value = trim((string) ($data['data'][$column->key] ?? ''));
+
+        if ($column->is_required && $value === '') {
+            return back()->withErrors([
+                "data.{$column->key}" => "{$column->label} is required.",
+            ]);
+        }
+
+        if ($value !== '') {
+            $valid = match ($column->type) {
+                'number' => is_numeric($value),
+                'date' => strtotime($value) !== false,
+                'boolean' => in_array(strtolower($value), [
+                    'yes', 'no', '1', '0', 'true', 'false',
+                ], true),
+                default => true,
+            };
+
+            if (! $valid) {
+                return back()->withErrors([
+                    "data.{$column->key}" => "Invalid {$column->type} value in {$column->label}.",
+                ]);
+            }
+        }
+
+        if ($column->type === 'boolean' && $value === '') {
+            $default = $column->settings['default_value'] ?? '';
+
+            if (in_array($default, ['true', 'false'], true)) {
+                $value = $default;
+            }
+        }
+
+        $recordData[$column->key] = $value;
+    }
+
+    $identifier = $columns->firstWhere('is_unique', true);
+
+    if ($identifier) {
+        $value = $recordData[$identifier->key] ?? '';
+
+        $duplicate = $workspace->records()
+            ->get()
+            ->contains(
+                fn ($record) =>
+                    trim((string) ($record->data[$identifier->key] ?? '')) === $value
+            );
+
+        if ($duplicate) {
+            return back()->withErrors([
+                "data.{$identifier->key}" => 'This identifier already exists.',
+            ]);
+        }
+    }
+
+    $workspace->records()->create([
+        'data' => $recordData,
+    ]);
+
+    return back()->with('success', 'Record created successfully.');
 }
 public function update(Request $request, Workspace $workspace, Record $record)
 {

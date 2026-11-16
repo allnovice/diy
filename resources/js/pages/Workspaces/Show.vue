@@ -12,6 +12,8 @@ import {
     ScanQrCode,
     GitMerge,
     GitBranch,
+    Paperclip,
+    Plus,
 } from '@lucide/vue';
 
 interface WorkspaceColumn {
@@ -41,6 +43,8 @@ settings?: {
     | 'MMM D, YYYY'
     | 'MMMM D, YYYY'
     | 'D MMMM YYYY';
+    accepted_types?: string[];
+    max_size?: number;
 } | null;
 }
 
@@ -60,6 +64,13 @@ records: {
         data: Record<string, string | number | boolean | null>;
         created_at: string;
         updated_at: string;
+        files: {
+            id: number;
+            workspace_column_id: number;
+            original_name: string;
+            mime_type: string;
+            size: number;
+        }[];
     }[];
     links: { url: string | null; label: string; active: boolean }[];
     current_page: number;
@@ -72,6 +83,7 @@ filters: {
 }>();
 
 const showColumnManager = ref(false);
+const showCreateRecord = ref(false);
 const showQrScanner = ref(false);
 const scanningRecord = ref<Record<string, any> | null>(null);
 const qrResult = ref<'success' | 'failed' | null>(null);
@@ -117,7 +129,60 @@ function unmergeRecords() {
         },
     );
 }
+function uploadFiles() {
+    const recordId = selectedRecordIds.value[0];
 
+    if (!recordId || !selectedFileColumnId.value) return;
+
+    fileInput.value?.click();
+}
+
+async function handleFileUpload(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const files = input.files;
+
+    if (!files?.length) return;
+
+    const recordId = selectedRecordIds.value[0];
+    const columnId = selectedFileColumnId.value;
+
+    if (!recordId || !columnId) return;
+
+    const formData = new FormData();
+
+    Array.from(files).forEach(file => {
+        formData.append('files[]', file);
+    });
+
+    try {
+        const response = await fetch(
+            `/workspace/${props.workspace.id}/records/${recordId}/columns/${columnId}/files`,
+            {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN':
+                        document.querySelector<HTMLMetaElement>(
+                            'meta[name="csrf-token"]',
+                        )?.content ?? '',
+                },
+                body: formData,
+            },
+        );
+
+        if (!response.ok) {
+            const result = await response.json();
+            alert(result.message || 'File upload failed.');
+            return;
+        }
+
+        router.reload({ preserveScroll: true });
+    } catch {
+        alert('File upload failed.');
+    } finally {
+        input.value = '';
+    }
+}
 async function handleQrScanned(value: string) {
     showQrScanner.value = false;
 
@@ -184,6 +249,8 @@ const sortColumn = ref(
     new URLSearchParams(window.location.search).get('sort') ?? 'created_at'
 );
 const selectedRecordIds = ref<number[]>([]);
+const selectedFileColumnId = ref<number | null>(null);
+const fileInput = ref<HTMLInputElement | null>(null);
 const sortDirection = ref<'asc' | 'desc'>(
     new URLSearchParams(window.location.search).get('direction') === 'asc'
         ? 'asc'
@@ -213,7 +280,36 @@ function searchRecords() {
         },
     );
 }
+const newRecordData = ref<Record<string, string>>({});
+function openCreateRecord() {
+    newRecordData.value = {};
 
+    props.workspace.columns
+        .filter(column => !column.is_system && column.type !== 'file')
+        .forEach(column => {
+            newRecordData.value[column.key] =
+                column.type === 'boolean'
+                    ? column.settings?.default_value ?? ''
+                    : '';
+        });
+
+    showCreateRecord.value = true;
+}
+function createRecord() {
+    router.post(
+        `/workspace/${props.workspace.id}/records`,
+        {
+            data: newRecordData.value,
+        },
+        {
+            preserveScroll: true,
+            onSuccess: () => {
+                showCreateRecord.value = false;
+                newRecordData.value = {};
+            },
+        },
+    );
+}
 const columnForm = useForm({
     label: '',
     type: 'text',
@@ -221,9 +317,10 @@ const columnForm = useForm({
         true_label: 'Yes',
         false_label: 'No',
         default_value: '',
+        accepted_types: ['pdf', 'jpg', 'jpeg', 'png'],
+        max_size: 10,
     },
 });
-
 function addColumn() {
     columnForm.post(`/workspace/${props.workspace.id}/columns`, {
         preserveScroll: true,
@@ -685,6 +782,7 @@ function updateDateSettings(
 <option value="number" class="bg-background text-foreground">Number</option>
 <option value="date" class="bg-background text-foreground">Date</option>
 <option value="boolean" class="bg-background text-foreground">Boolean</option>
+<option value="file" class="bg-background text-foreground">File</option>
                     </select>
 
 <template v-if="columnForm.type === 'boolean'">
@@ -1148,9 +1246,24 @@ function updateDateSettings(
 
 
 <div
-    v-if="selectedRecordIds.length > 0"
     class="mb-3 flex items-center gap-2"
 >
+
+<select
+    v-if="selectedRecordIds.length === 1"
+    v-model="selectedFileColumnId"
+    class="rounded-md border bg-background px-2 py-2 text-sm"
+>
+    <option :value="null" disabled>Select File column</option>
+    <option
+        v-for="column in workspace.columns.filter(c => c.type === 'file')"
+        :key="column.id"
+        :value="column.id"
+    >
+        {{ column.label }}
+    </option>
+</select>
+
     <button
         v-if="selectedRecordIds.length >= 2"
         type="button"
@@ -1175,10 +1288,40 @@ function updateDateSettings(
         <GitBranch class="h-4 w-4" />
     </button>
 
+<button
+    v-if="selectedRecordIds.length === 1 && workspace.columns.some(c => c.type === 'file')"
+    type="button"
+    title="Upload files"
+    aria-label="Upload files"
+    :disabled="!selectedFileColumnId"
+    class="rounded-md border p-2 hover:bg-muted disabled:opacity-50"
+    @click="uploadFiles"
+>
+    <Paperclip class="h-4 w-4" />
+</button>
+
+<button
+    type="button"
+    title="Create new record"
+    aria-label="Create new record"
+    class="rounded-md border p-2 hover:bg-muted"
+    @click="openCreateRecord"
+>
+    <Plus class="h-4 w-4" />
+</button>
+
     <span class="text-sm text-muted-foreground">
         {{ selectedRecordIds.length }} selected
     </span>
 </div>
+
+<input
+    ref="fileInput"
+    type="file"
+    multiple
+    class="hidden"
+    @change="handleFileUpload"
+/>
 
 
     <div class="overflow-x-auto">
@@ -1291,10 +1434,34 @@ function updateDateSettings(
     />
 </template>
 
-
 <template v-else>
-    {{
-        column.key === 'created_at'
+    <template v-if="column.type === 'file'">
+        <div class="flex flex-col gap-1">
+            <a
+                v-for="file in record.files.filter(
+                    file => file.workspace_column_id === column.id
+                )"
+                :key="file.id"
+                :href="`/workspace/${workspace.id}/records/${record.id}/files/${file.id}/preview`"
+                class="text-primary hover:underline"
+            >
+                {{ file.original_name }}
+            </a>
+
+            <span
+                v-if="!record.files.some(
+                    file => file.workspace_column_id === column.id
+                )"
+                class="text-muted-foreground"
+            >
+                No files
+            </span>
+        </div>
+    </template>
+
+    <template v-else>
+        {{
+            column.key === 'created_at'
             ? formatDateColumn(column, record.created_at)
             : column.key === 'updated_at'
                 ? formatDateColumn(column, record.updated_at)
@@ -1311,6 +1478,7 @@ function updateDateSettings(
                             : record.data?.[column.key] ?? ''
     }}
 </template>
+    </template>
 
 </td>
                 
@@ -1443,7 +1611,77 @@ function updateDateSettings(
     
 </div>
 
+<!-- Create Record Dialog -->
+<div
+    v-if="showCreateRecord"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+>
+    <div class="w-full max-w-lg rounded-xl border bg-background p-6 shadow-xl">
+        <h2 class="mb-4 text-lg font-semibold">
+            Create New Record
+        </h2>
 
+        <form @submit.prevent="createRecord" class="space-y-4">
+            <div
+                v-for="column in workspace.columns.filter(
+                    c => !c.is_system && c.type !== 'file'
+                )"
+                :key="column.id"
+                class="space-y-1"
+            >
+                <label class="text-sm font-medium">
+                    {{ column.label }}
+                    <span v-if="column.is_required" class="text-destructive">*</span>
+                </label>
+
+                <select
+                    v-if="column.type === 'boolean'"
+                    v-model="newRecordData[column.key]"
+                    class="w-full rounded-md border bg-background px-3 py-2"
+                >
+                    <option value="">Select value</option>
+                    <option value="true">
+                        {{ column.settings?.true_label || 'Yes' }}
+                    </option>
+                    <option value="false">
+                        {{ column.settings?.false_label || 'No' }}
+                    </option>
+                </select>
+
+                <input
+                    v-else
+                    v-model="newRecordData[column.key]"
+                    :type="
+                        column.type === 'number'
+                            ? 'number'
+                            : column.type === 'date'
+                              ? 'date'
+                              : 'text'
+                    "
+                    :required="column.is_required"
+                    class="w-full rounded-md border bg-background px-3 py-2"
+                />
+            </div>
+
+            <div class="flex justify-end gap-2 pt-3">
+                <button
+                    type="button"
+                    class="rounded-md border px-4 py-2"
+                    @click="showCreateRecord = false"
+                >
+                    Cancel
+                </button>
+
+                <button
+                    type="submit"
+                    class="rounded-md bg-primary px-4 py-2 text-primary-foreground"
+                >
+                    Create Record
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
 <!-- QR Scanner Dialog -->
 <div
     v-if="showQrScanner"
@@ -1495,5 +1733,55 @@ function updateDateSettings(
         </button>
     </div>
 </div>        
+
+
+<template v-if="columnForm.type === 'file'">
+    <div class="flex flex-wrap items-center gap-3">
+        <label class="flex items-center gap-2">
+            <input
+                v-model="columnForm.settings.accepted_types"
+                type="checkbox"
+                value="pdf"
+            />
+            PDF
+        </label>
+
+        <label class="flex items-center gap-2">
+            <input
+                v-model="columnForm.settings.accepted_types"
+                type="checkbox"
+                value="jpg"
+            />
+            JPG
+        </label>
+
+        <label class="flex items-center gap-2">
+            <input
+                v-model="columnForm.settings.accepted_types"
+                type="checkbox"
+                value="jpeg"
+            />
+            JPEG
+        </label>
+
+        <label class="flex items-center gap-2">
+            <input
+                v-model="columnForm.settings.accepted_types"
+                type="checkbox"
+                value="png"
+            />
+            PNG
+        </label>
+    </div>
+
+    <input
+        v-model.number="columnForm.settings.max_size"
+        type="number"
+        min="1"
+        max="50"
+        placeholder="Max size (MB)"
+        class="w-32 rounded-md border bg-background px-3 py-2"
+    />
+</template>
     
 </template>

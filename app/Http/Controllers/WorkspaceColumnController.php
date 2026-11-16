@@ -17,9 +17,26 @@ class WorkspaceColumnController extends Controller
 
 $data = $request->validate([
     'label' => ['required', 'string', 'max:100'],
-    'type' => ['required', Rule::in(['text', 'number', 'date', 'boolean'])],
+    'type' => ['required', Rule::in(['text', 'number', 'date', 'boolean', 'file'])],
 
     'settings' => ['sometimes', 'array'],
+
+'settings.accepted_types' => [
+    'required_if:type,file',
+    'array',
+    'min:1',
+],
+'settings.accepted_types.*' => [
+    'required',
+    Rule::in(['pdf', 'jpg', 'jpeg', 'png']),
+],
+'settings.max_size' => [
+    'required_if:type,file',
+    'integer',
+    'min:1',
+    'max:50',
+],
+
     'settings.true_label' => ['required_if:type,boolean', 'nullable', 'string', 'max:50'],
     'settings.false_label' => ['required_if:type,boolean', 'nullable', 'string', 'max:50'],
     'settings.default_value' => ['nullable', Rule::in(['', 'true', 'false'])],
@@ -37,13 +54,15 @@ $workspace->columns()->create([
     'key' => $key,
     'label' => $data['label'],
     'type' => $data['type'],
-    'settings' => $data['type'] === 'boolean'
-        ? ($data['settings'] ?? [
-            'true_label' => 'Yes',
-            'false_label' => 'No',
-            'default_value' => '',
-        ])
-        : null,
+'settings' => match ($data['type']) {
+    'boolean' => $data['settings'] ?? [
+        'true_label' => 'Yes',
+        'false_label' => 'No',
+        'default_value' => '',
+    ],
+    'file' => $data['settings'],
+    default => null,
+},
     'sort_order' => ($workspace->columns()->max('sort_order') ?? -1) + 1,
 ]);
 
@@ -75,10 +94,10 @@ if ($workspaceColumn->is_system && $request->has('label')) {
 }
 if (
     $request->has('settings')
-    && ! in_array($workspaceColumn->type, ['text', 'number', 'date', 'boolean'], true)
+    && ! in_array($workspaceColumn->type, ['text', 'number', 'date', 'boolean', 'file'], true)
 ) {
     return back()->withErrors([
-        'column' => 'Formatting settings are not available for this column type.',
+        'column' => 'Settings are not available for this column type.',
     ]);
 }
 
@@ -88,6 +107,17 @@ $data = $request->validate([
     'is_required' => ['sometimes', 'boolean'],
 
     'settings' => ['sometimes', 'array'],
+'settings.accepted_types' => ['sometimes', 'array', 'min:1'],
+'settings.accepted_types.*' => [
+    'required',
+    Rule::in(['pdf', 'jpg', 'jpeg', 'png']),
+],
+'settings.max_size' => [
+    'sometimes',
+    'integer',
+    'min:1',
+    'max:50',
+],
     'settings.format' => ['sometimes', Rule::in(['number', 'currency'])],
     'settings.currency' => [
         'sometimes',

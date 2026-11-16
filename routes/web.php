@@ -6,6 +6,7 @@ use App\Http\Controllers\WorkspaceColumnController;
 use App\Http\Controllers\RecordController;
 use App\Http\Controllers\WorkspaceDashboardWidgetController;
 use App\Http\Controllers\RecordGroupController;
+use App\Http\Controllers\RecordFileController;
 
 Route::inertia('/', 'Welcome')->name('home');
 
@@ -111,6 +112,11 @@ Route::post(
     [RecordController::class, 'scanQr']
 )->name('workspace.records.qr.scan');
 
+Route::post(
+    'workspace/{workspace}/records',
+    [RecordController::class, 'store']
+)->name('workspace.records.store');
+
 Route::patch(
     'workspace/{workspace}/records/{record}',
     [RecordController::class, 'update']
@@ -130,6 +136,26 @@ Route::delete(
     'workspace/{workspace}/groups/{group}',
     [RecordGroupController::class, 'destroy']
 )->name('workspace.groups.destroy');
+
+Route::post(
+    'workspace/{workspace}/records/{record}/columns/{column}/files',
+    [RecordFileController::class, 'store']
+)->name('workspace.records.files.store');
+
+Route::get(
+    'workspace/{workspace}/records/{record}/files/{recordFile}',
+    [RecordFileController::class, 'download']
+)->name('workspace.records.files.download');
+
+Route::get(
+    'workspace/{workspace}/records/{record}/files/{recordFile}/preview',
+    [RecordFileController::class, 'preview']
+)->name('workspace.records.files.preview');
+
+Route::delete(
+    'workspace/{workspace}/records/{record}/files/{recordFile}',
+    [RecordFileController::class, 'destroy']
+)->name('workspace.records.files.destroy');
 
 });
 
