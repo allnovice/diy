@@ -1432,6 +1432,7 @@ function updateDateSettings(
             v-for="link in records.links"
             :key="link.label"
             :href="link.url ?? '#'"
+            preserve-state
             v-html="link.label"
             class="rounded border px-3 py-1 text-sm"
             :class="{
