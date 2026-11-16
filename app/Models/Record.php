@@ -29,4 +29,8 @@ protected static function booted(): void
     {
         return $this->belongsTo(Workspace::class);
     }
+public function group(): BelongsTo
+{
+    return $this->belongsTo(RecordGroup::class, 'group_id');
+}
 }

@@ -5,6 +5,7 @@ use App\Http\Controllers\WorkspaceController;
 use App\Http\Controllers\WorkspaceColumnController;
 use App\Http\Controllers\RecordController;
 use App\Http\Controllers\WorkspaceDashboardWidgetController;
+use App\Http\Controllers\RecordGroupController;
 
 Route::inertia('/', 'Welcome')->name('home');
 
@@ -119,6 +120,16 @@ Route::delete(
     'workspace/{workspace}/records/{record}',
     [RecordController::class, 'destroy']
 )->name('workspace.records.destroy');
+
+Route::post(
+    'workspace/{workspace}/groups',
+    [RecordGroupController::class, 'store']
+)->name('workspace.groups.store');
+
+Route::delete(
+    'workspace/{workspace}/groups/{group}',
+    [RecordGroupController::class, 'destroy']
+)->name('workspace.groups.destroy');
 
 });
 

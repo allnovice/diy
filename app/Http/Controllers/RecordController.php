@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use App\Models\Record;
 use App\Services\QrCodeService;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class RecordController extends Controller
 {
@@ -80,23 +81,96 @@ if (! $sortColumn) {
         });
     }
 
-    return Inertia::render('Workspaces/Show', [
-        'workspace' => $workspace->load('columns'),
-'records' => $query
-    ->when(
-        in_array($sort, ['created_at', 'updated_at'], true),
-        fn ($q) => $q->orderBy($sort, $direction),
-        fn ($q) => $q->orderByRaw(
-            "JSON_UNQUOTE(JSON_EXTRACT(data, ?)) {$direction}",
-            ['$."' . $sort . '"']
-        )
-    )
-    ->paginate(25)
-    ->withQueryString(),
-        'filters' => [
-            'search' => $search,
-        ],
-    ]);
+$allRecords = $query->get();
+
+$sortValue = function ($record) use ($sort) {
+    return in_array($sort, ['created_at', 'updated_at'], true)
+        ? $record->{$sort}
+        : data_get($record->data, $sort);
+};
+
+// Treat each group as one block.
+// Ungrouped records each become their own block.
+$blocks = $allRecords->groupBy(function ($record) {
+    return $record->group_id
+        ? 'group-' . $record->group_id
+        : 'record-' . $record->id;
+});
+
+// Sort records inside each group.
+$blocks = $blocks->map(function ($block) use (
+    $sortValue,
+    $direction
+) {
+    return $block->sort(function ($a, $b) use (
+        $sortValue,
+        $direction
+    ) {
+        $result = $sortValue($a) <=> $sortValue($b);
+
+        return $direction === 'desc' ? -$result : $result;
+    })->values();
+});
+
+// Sort groups and individual records by their first record.
+$blocks = $blocks->sort(function ($a, $b) use (
+    $sortValue,
+    $direction
+) {
+    $result = $sortValue($a->first()) <=> $sortValue($b->first());
+
+    return $direction === 'desc' ? -$result : $result;
+})->values();
+
+// Flatten blocks without separating group members.
+$sortedRecords = $blocks->flatten(1)->values();
+
+// Paginate without splitting groups.
+$perPage = 25;
+$currentPage = LengthAwarePaginator::resolveCurrentPage();
+$total = $sortedRecords->count();
+
+$pages = [];
+$pageItems = collect();
+$count = 0;
+
+foreach ($blocks as $block) {
+    $blockSize = $block->count();
+
+    if ($count > 0 && $count + $blockSize > $perPage) {
+        $pages[] = $pageItems;
+        $pageItems = collect();
+        $count = 0;
+    }
+
+    $pageItems = $pageItems->concat($block);
+    $count += $blockSize;
+}
+
+if ($pageItems->isNotEmpty()) {
+    $pages[] = $pageItems;
+}
+
+$pageItems = $pages[$currentPage - 1] ?? collect();
+
+$recordsPaginator = new LengthAwarePaginator(
+    $pageItems->values(),
+    $total,
+    $perPage,
+    $currentPage,
+    [
+        'path' => request()->url(),
+        'query' => request()->query(),
+    ]
+);
+return Inertia::render('Workspaces/Show', [
+    'workspace' => $workspace->load('columns'),
+    'records' => $recordsPaginator,
+    'filters' => [
+        'search' => $search,
+    ],
+]);
+
 }
 public function update(Request $request, Workspace $workspace, Record $record)
 {

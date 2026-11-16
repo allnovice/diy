@@ -1,6 +1,12 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
+import {
+    computed,
+    ref,
+    watch,
+    onMounted,
+    onBeforeUnmount,
+} from 'vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import type { BreadcrumbItem } from '@/types';
@@ -22,7 +28,7 @@ const page = usePage<{
 const search = ref(page.props.filters?.search ?? '');
 const showResults = ref(false);
 const showActions = ref(false);
-
+const actionsMenu = ref<HTMLElement | null>(null);
 const isDashboard = computed(() => page.component === 'Dashboard');
 const isWorkspacesPage = computed(
     () => page.component === 'Workspaces/Index',
@@ -85,6 +91,30 @@ function uploadCsv() {
     window.dispatchEvent(new CustomEvent('workspace:upload-csv'));
     showActions.value = false;
 }
+function handleOutsideClick(event: PointerEvent) {
+    if (
+        actionsMenu.value &&
+        !actionsMenu.value.contains(event.target as Node)
+    ) {
+        showActions.value = false;
+    }
+}
+
+function handleEscape(event: KeyboardEvent) {
+    if (event.key === 'Escape') {
+        showActions.value = false;
+    }
+}
+
+onMounted(() => {
+    document.addEventListener('pointerdown', handleOutsideClick);
+    document.addEventListener('keydown', handleEscape);
+});
+
+onBeforeUnmount(() => {
+    document.removeEventListener('pointerdown', handleOutsideClick);
+    document.removeEventListener('keydown', handleEscape);
+});
 </script>
 
 <template>
@@ -148,7 +178,11 @@ function uploadCsv() {
             </div>
         </div>
 
-        <div v-if="currentWorkspace" class="relative">
+        <div
+    v-if="currentWorkspace"
+    ref="actionsMenu"
+    class="relative"
+>
             <button
                 type="button"
                 class="flex h-9 items-center gap-2 rounded-md px-3 text-sm transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"

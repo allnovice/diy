@@ -10,6 +10,8 @@ import {
     QrCode,
     Eye,
     ScanQrCode,
+    GitMerge,
+    GitBranch,
 } from '@lucide/vue';
 
 interface WorkspaceColumn {
@@ -53,6 +55,7 @@ const props = defineProps<{
 records: {
     data: {
         id: number;
+        group_id: number | null;
         qr_token: string;
         data: Record<string, string | number | boolean | null>;
         created_at: string;
@@ -78,6 +81,41 @@ function startQrScan(record: Record<string, any>) {
     scanningRecord.value = record;
     qrResult.value = null;
     showQrScanner.value = true;
+}
+
+function mergeRecords() {
+    router.post(
+        `/workspace/${props.workspace.id}/groups`,
+        {
+            record_ids: selectedRecordIds.value,
+        },
+        {
+            preserveScroll: true,
+            onSuccess: () => {
+                selectedRecordIds.value = [];
+            },
+        },
+    );
+}
+
+function unmergeRecords() {
+    const selectedGroup = props.records.data.find(
+        record =>
+            selectedRecordIds.value.includes(record.id) &&
+            record.group_id !== null,
+    );
+
+    if (!selectedGroup?.group_id) return;
+
+    router.delete(
+        `/workspace/${props.workspace.id}/groups/${selectedGroup.group_id}`,
+        {
+            preserveScroll: true,
+            onSuccess: () => {
+                selectedRecordIds.value = [];
+            },
+        },
+    );
 }
 
 async function handleQrScanned(value: string) {
@@ -145,7 +183,7 @@ const search = ref(props.filters.search ?? '');
 const sortColumn = ref(
     new URLSearchParams(window.location.search).get('sort') ?? 'created_at'
 );
-
+const selectedRecordIds = ref<number[]>([]);
 const sortDirection = ref<'asc' | 'desc'>(
     new URLSearchParams(window.location.search).get('direction') === 'asc'
         ? 'asc'
@@ -1033,6 +1071,9 @@ function updateDateSettings(
 
 <thead class="bg-muted">
     <tr>
+<th class="border-b p-2 w-10">
+    Select
+</th>
         <th class="border-b p-2">Row</th>
         <th
             v-for="column in workspace.columns"
@@ -1105,12 +1146,49 @@ function updateDateSettings(
         </button>
     </div>
 
+
+<div
+    v-if="selectedRecordIds.length > 0"
+    class="mb-3 flex items-center gap-2"
+>
+    <button
+        v-if="selectedRecordIds.length >= 2"
+        type="button"
+        title="Merge selected records"
+        class="rounded-md border p-2 hover:bg-muted"
+        @click="mergeRecords"
+    >
+        <GitMerge class="h-4 w-4" />
+    </button>
+
+    <button
+        v-if="records.data.some(
+            record =>
+                selectedRecordIds.includes(record.id) &&
+                record.group_id !== null
+        )"
+        type="button"
+        title="Unmerge selected group"
+        class="rounded-md border p-2 hover:bg-muted"
+        @click="unmergeRecords"
+    >
+        <GitBranch class="h-4 w-4" />
+    </button>
+
+    <span class="text-sm text-muted-foreground">
+        {{ selectedRecordIds.length }} selected
+    </span>
+</div>
+
+
     <div class="overflow-x-auto">
         <table class="w-full min-w-max border-collapse text-left text-sm">
 
 
 <thead class="bg-muted">
     <tr>
+
+<th class="border-b p-2 w-10"></th>
 
 <th
     v-for="column in workspace.columns.filter(c => c.is_visible)"
@@ -1136,11 +1214,42 @@ function updateDateSettings(
 </thead>
 
             <tbody>
-                <tr
-                    v-for="record in records.data"
-                    :key="record.id"
-                    class="hover:bg-muted/50"
-                >
+
+<tr
+    v-for="(record, index) in records.data"
+    :key="record.id"
+    :class="[
+        'hover:bg-muted/50',
+        {
+            'border-t-2 border-t-primary':
+                record.group_id !== null &&
+                (index === 0 ||
+                    records.data[index - 1]?.group_id !== record.group_id),
+
+            'border-b-2 border-b-primary':
+                record.group_id !== null &&
+                (index === records.data.length - 1 ||
+                    records.data[index + 1]?.group_id !== record.group_id),
+        },
+    ]"
+>
+
+<td
+    :class="[
+        'border-b p-2 text-center',
+        {
+            'border-l-2 border-l-primary':
+                record.group_id !== null,
+        },
+    ]"
+>
+    <input
+        v-model="selectedRecordIds"
+        type="checkbox"
+        :value="record.id"
+        class="rounded border-input"
+    />
+</td>
 <td
     v-for="column in workspace.columns.filter(c => c.is_visible)"
     :key="column.id"
@@ -1205,7 +1314,15 @@ function updateDateSettings(
 
 </td>
                 
-<td class="border-b p-2 whitespace-nowrap">
+<td
+    :class="[
+        'border-b p-2 whitespace-nowrap',
+        {
+            'border-r-2 border-r-primary':
+                record.group_id !== null,
+        },
+    ]"
+>
     <template v-if="editingRecordId === record.id">
 
 <button

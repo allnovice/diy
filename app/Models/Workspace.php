@@ -40,4 +40,8 @@ public function dashboardWidgets(): HasMany
     return $this->hasMany(WorkspaceDashboardWidget::class)
         ->orderBy('sort_order');
 }
+public function recordGroups(): HasMany
+{
+    return $this->hasMany(RecordGroup::class);
+}
 }
