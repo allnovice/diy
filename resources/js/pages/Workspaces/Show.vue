@@ -13,6 +13,8 @@ import {
     GitMerge,
     GitBranch,
     Paperclip,
+    Table,
+    AppWindow,
     Plus,
 } from '@lucide/vue';
 
@@ -88,6 +90,7 @@ const showQrScanner = ref(false);
 const scanningRecord = ref<Record<string, any> | null>(null);
 const qrResult = ref<'success' | 'failed' | null>(null);
 const openQrMenuRecordId = ref<number | null>(null);
+const openEditMenuRecordId = ref<number | null>(null);
 
 function startQrScan(record: Record<string, any>) {
     scanningRecord.value = record;
@@ -414,6 +417,12 @@ interface PreviewRow {
 }
 const editingRecordId = ref<number | null>(null);
 const editData = ref<Record<string, string>>({});
+const popupEditRecordId = ref<number | null>(null);
+
+function startPopupEditing(record: any) {
+    popupEditRecordId.value = record.id;
+    editData.value = { ...record.data };
+}
 function startEditing(record: any) {
     editingRecordId.value = record.id;
     editData.value = { ...record.data };
@@ -435,10 +444,11 @@ function saveRecord(recordId: number) {
         editData.value,
         {
             preserveScroll: true,
-            onSuccess: () => {
-                editingRecordId.value = null;
-                editData.value = {};
-            },
+onSuccess: () => {
+    editingRecordId.value = null;
+    popupEditRecordId.value = null;
+    editData.value = {};
+},
         },
     );
 }
@@ -1516,15 +1526,54 @@ function updateDateSettings(
     </template>
 
 <template v-else>
+
+<div class="relative inline-block">
     <button
         type="button"
-        @click="startEditing(record)"
-        title="Edit"
-        aria-label="Edit record"
-        class="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+        @click="
+            openEditMenuRecordId =
+                openEditMenuRecordId === record.id ? null : record.id
+        "
+        title="Edit Options"
+        aria-label="Edit options"
+        class="rounded p-1.5 text-muted-foreground hover:bg-primary/10 hover:text-primary"
     >
         <Pencil class="size-4" />
     </button>
+
+    <div
+        v-if="openEditMenuRecordId === record.id"
+        class="absolute right-0 top-full z-50 mt-1 flex gap-1 rounded-lg border bg-background p-1 shadow-lg"
+    >
+        <button
+            type="button"
+            @click="
+                openEditMenuRecordId = null;
+                startEditing(record);
+            "
+            title="Inline Edit"
+            aria-label="Inline edit"
+            class="flex items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-muted"
+        >
+            <Table class="size-4" />
+            <span>Inline</span>
+        </button>
+
+        <button
+            type="button"
+            @click="
+    openEditMenuRecordId = null;
+    startPopupEditing(record);
+"
+            title="Popup Edit"
+            aria-label="Popup edit"
+            class="flex items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-muted"
+        >
+            <AppWindow class="size-4" />
+            <span>Popup</span>
+        </button>
+    </div>
+</div>
 
 <div v-if="workspace.qr_enabled" class="relative ml-1 inline-block">
     <button
@@ -1677,6 +1726,94 @@ function updateDateSettings(
                     class="rounded-md bg-primary px-4 py-2 text-primary-foreground"
                 >
                     Create Record
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+<!-- Popup Edit Dialog -->
+<div
+    v-if="popupEditRecordId !== null"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+>
+    <div class="w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-xl border bg-background p-6 shadow-xl">
+        <h2 class="mb-4 text-lg font-semibold">
+            Edit Record
+        </h2>
+
+        <form
+            @submit.prevent="saveRecord(popupEditRecordId!)"
+            class="space-y-4"
+        >
+            <div
+                v-for="column in workspace.columns.filter(
+                    c => !c.is_system && c.type !== 'file'
+                )"
+                :key="column.id"
+                class="space-y-1"
+            >
+                <label class="text-sm font-medium">
+                    {{ column.label }}
+                    <span
+                        v-if="column.is_required"
+                        class="text-destructive"
+                    >*</span>
+                </label>
+
+                <input
+                    v-if="column.is_unique"
+                    :value="editData[column.key]"
+                    readonly
+                    class="w-full rounded-md border bg-muted px-3 py-2"
+                />
+
+                <select
+                    v-else-if="column.type === 'boolean'"
+                    v-model="editData[column.key]"
+                    :required="column.is_required"
+                    class="w-full rounded-md border bg-background px-3 py-2"
+                >
+                    <option value="">Select value</option>
+                    <option value="true">
+                        {{ column.settings?.true_label || 'Yes' }}
+                    </option>
+                    <option value="false">
+                        {{ column.settings?.false_label || 'No' }}
+                    </option>
+                </select>
+
+                <input
+                    v-else
+                    v-model="editData[column.key]"
+                    :type="
+                        column.type === 'number'
+                            ? 'number'
+                            : column.type === 'date'
+                              ? 'date'
+                              : 'text'
+                    "
+                    :required="column.is_required"
+                    class="w-full rounded-md border bg-background px-3 py-2"
+                />
+            </div>
+
+            <div class="flex justify-end gap-2 pt-3">
+                <button
+                    type="button"
+                    class="rounded-md border px-4 py-2"
+                    @click="
+                        popupEditRecordId = null;
+                        editData = {};
+                    "
+                >
+                    Cancel
+                </button>
+
+                <button
+                    type="submit"
+                    class="rounded-md bg-primary px-4 py-2 text-primary-foreground"
+                >
+                    Save Changes
                 </button>
             </div>
         </form>
