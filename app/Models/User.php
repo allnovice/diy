@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property int $id
@@ -46,5 +47,9 @@ class User extends Authenticatable implements MustVerifyEmail
 public function workspaces(): \Illuminate\Database\Eloquent\Relations\HasMany
 {
     return $this->hasMany(Workspace::class);
+}
+public function dashboardWidgets(): HasMany
+{
+    return $this->hasMany(WorkspaceDashboardWidget::class);
 }
 }

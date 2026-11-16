@@ -76,6 +76,11 @@ function manageColumns() {
     showActions.value = false;
 }
 
+function openWorkspaceDashboard() {
+    router.visit(`/workspace/${currentWorkspace.value?.id}/dashboard`);
+    showActions.value = false;
+}
+
 function uploadCsv() {
     window.dispatchEvent(new CustomEvent('workspace:upload-csv'));
     showActions.value = false;
@@ -157,6 +162,13 @@ function uploadCsv() {
                 v-if="showActions"
                 class="absolute right-0 z-50 mt-2 w-48 rounded-md border bg-background p-1 shadow-lg"
             >
+<button
+    type="button"
+    class="w-full rounded-md px-3 py-2 text-left text-sm hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+    @click="openWorkspaceDashboard"
+>
+    Dashboard
+</button>
                 <button
                     type="button"
                     class="w-full rounded-md px-3 py-2 text-left text-sm hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"

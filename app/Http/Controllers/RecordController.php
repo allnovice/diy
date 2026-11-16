@@ -13,6 +13,38 @@ use App\Services\QrCodeService;
 
 class RecordController extends Controller
 {
+public function dashboard(
+    Request $request,
+    Workspace $workspace,
+    \App\Services\DashboardWidgetService $widgetService
+): \Inertia\Response {
+    abort_unless(
+        (int) $workspace->user_id === (int) $request->user()->id,
+        404
+    );
+
+$workspace->load(['columns', 'dashboardWidgets']);
+
+$workspace->dashboardWidgets->each(function ($widget) use (
+    $workspace,
+    $widgetService
+) {
+    $widget->setAttribute(
+        'data',
+        $widgetService->calculate($workspace, $widget)
+    );
+});
+
+    return Inertia::render('Workspaces/Dashboard', [
+        'workspace' => $workspace,
+        'stats' => [
+            'total_records' => $workspace->records()->count(),
+            'recent_records' => $workspace->records()
+                ->where('created_at', '>=', now()->subDays(7))
+                ->count(),
+        ],
+    ]);
+}
 public function index(Request $request, Workspace $workspace)
 {
     abort_unless(

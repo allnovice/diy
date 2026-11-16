@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Controllers\WorkspaceColumnController;
 use App\Http\Controllers\RecordController;
+use App\Http\Controllers\WorkspaceDashboardWidgetController;
 
 Route::inertia('/', 'Welcome')->name('home');
 
@@ -51,6 +52,26 @@ Route::post('workspace', [WorkspaceController::class, 'store'])
 
 Route::get('workspace/{workspace}', [RecordController::class, 'index'])
     ->name('workspace.show');
+
+Route::get(
+    'workspace/{workspace}/dashboard',
+    [RecordController::class, 'dashboard']
+)->name('workspace.dashboard');
+
+Route::post(
+    'workspace/{workspace}/dashboard/widgets',
+    [WorkspaceDashboardWidgetController::class, 'store']
+)->name('workspace.dashboard.widgets.store');
+
+Route::put(
+    'workspace/{workspace}/dashboard/widgets/{widget}',
+    [WorkspaceDashboardWidgetController::class, 'update']
+)->name('workspace.dashboard.widgets.update');
+
+Route::delete(
+    'workspace/{workspace}/dashboard/widgets/{widget}',
+    [WorkspaceDashboardWidgetController::class, 'destroy']
+)->name('workspace.dashboard.widgets.destroy');
 
 Route::patch('workspace/{workspace}', [WorkspaceController::class, 'update'])
     ->name('workspace.update');

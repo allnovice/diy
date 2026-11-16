@@ -35,4 +35,9 @@ protected function casts(): array
         'qr_settings' => 'array',
     ];
 }
+public function dashboardWidgets(): HasMany
+{
+    return $this->hasMany(WorkspaceDashboardWidget::class)
+        ->orderBy('sort_order');
+}
 }
