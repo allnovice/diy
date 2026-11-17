@@ -91,7 +91,69 @@ const scanningRecord = ref<Record<string, any> | null>(null);
 const qrResult = ref<'success' | 'failed' | null>(null);
 const openQrMenuRecordId = ref<number | null>(null);
 const openEditMenuRecordId = ref<number | null>(null);
+const recordMenuPosition = ref({
+    top: 0,
+    left: 0,
+});
 
+function toggleEditMenu(recordId: number, event: MouseEvent) {
+    if (openEditMenuRecordId.value === recordId) {
+        openEditMenuRecordId.value = null;
+        return;
+    }
+
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+
+    const menuHeight = 48;
+    const menuWidth = 84;
+
+    recordMenuPosition.value = {
+        top: rect.bottom + menuHeight > window.innerHeight
+            ? rect.top - menuHeight
+            : rect.bottom + 4,
+        left: Math.max(
+            8,
+            Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8)
+        ),
+    };
+
+    openEditMenuRecordId.value = recordId;
+    openQrMenuRecordId.value = null;
+}
+
+function toggleQrMenu(recordId: number, event: MouseEvent) {
+    if (openQrMenuRecordId.value === recordId) {
+        openQrMenuRecordId.value = null;
+        return;
+    }
+
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+
+    const menuHeight = 48;
+    const menuWidth = 80;
+
+    recordMenuPosition.value = {
+        top: rect.bottom + menuHeight > window.innerHeight
+            ? rect.top - menuHeight
+            : rect.bottom + 4,
+        left: Math.max(
+            8,
+            Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8)
+        ),
+    };
+
+    openQrMenuRecordId.value = recordId;
+    openEditMenuRecordId.value = null;
+}
+
+function handleRecordMenuOutside(event: MouseEvent) {
+    const target = event.target as HTMLElement;
+
+    if (!target.closest('[data-record-menu]')) {
+        openEditMenuRecordId.value = null;
+        openQrMenuRecordId.value = null;
+    }
+}
 function startQrScan(record: Record<string, any>) {
     scanningRecord.value = record;
     qrResult.value = null;
@@ -239,12 +301,14 @@ onMounted(() => {
     window.addEventListener('workspace:manage-columns', handleManageColumns);
     window.addEventListener('workspace:upload-csv', handleUploadCsv);
     window.addEventListener('keydown', handleEditKeydown);
+    document.addEventListener('click', handleRecordMenuOutside);
 });
 
 onUnmounted(() => {
     window.removeEventListener('workspace:manage-columns', handleManageColumns);
     window.removeEventListener('workspace:upload-csv', handleUploadCsv);
     window.removeEventListener('keydown', handleEditKeydown);
+    document.removeEventListener('click', handleRecordMenuOutside);
 });
 
 const search = ref(props.filters.search ?? '');
@@ -1527,13 +1591,10 @@ function updateDateSettings(
 
 <template v-else>
 
-<div class="relative inline-block">
+<div class="relative inline-block" data-record-menu>
     <button
         type="button"
-        @click="
-            openEditMenuRecordId =
-                openEditMenuRecordId === record.id ? null : record.id
-        "
+        @click="toggleEditMenu(record.id, $event)"
         title="Edit Options"
         aria-label="Edit options"
         class="rounded p-1.5 text-muted-foreground hover:bg-primary/10 hover:text-primary"
@@ -1541,47 +1602,57 @@ function updateDateSettings(
         <Pencil class="size-4" />
     </button>
 
+<Teleport to="body">
     <div
         v-if="openEditMenuRecordId === record.id"
-        class="absolute right-0 top-full z-50 mt-1 flex gap-1 rounded-lg border bg-background p-1 shadow-lg"
+        data-record-menu
+        class="fixed z-[100] flex gap-1 rounded-lg border bg-background p-1 shadow-lg"
+        :style="{
+            top: `${recordMenuPosition.top}px`,
+            left: `${recordMenuPosition.left}px`,
+        }"
     >
-        <button
-            type="button"
-            @click="
-                openEditMenuRecordId = null;
-                startEditing(record);
-            "
-            title="Inline Edit"
-            aria-label="Inline edit"
-            class="flex items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-muted"
-        >
-            <Table class="size-4" />
-            <span>Inline</span>
-        </button>
 
-        <button
-            type="button"
-            @click="
-    openEditMenuRecordId = null;
-    startPopupEditing(record);
-"
-            title="Popup Edit"
-            aria-label="Popup edit"
-            class="flex items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-muted"
-        >
-            <AppWindow class="size-4" />
-            <span>Popup</span>
-        </button>
+<button
+    type="button"
+    @click="
+        openEditMenuRecordId = null;
+        startEditing(record);
+    "
+    title="Inline Edit"
+    aria-label="Inline Edit"
+    class="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+>
+    <Table class="size-4" />
+</button>
+
+<button
+    type="button"
+    @click="
+        openEditMenuRecordId = null;
+        startPopupEditing(record);
+    "
+    title="Popup Edit"
+    aria-label="Popup Edit"
+    class="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+>
+    <AppWindow class="size-4" />
+</button>
+
+
     </div>
+</Teleport>
+
 </div>
 
-<div v-if="workspace.qr_enabled" class="relative ml-1 inline-block">
+<div
+    v-if="workspace.qr_enabled"
+    class="relative ml-1 inline-block"
+    data-record-menu
+>
     <button
         type="button"
-        @click="
-            openQrMenuRecordId =
-                openQrMenuRecordId === record.id ? null : record.id
-        "
+        @click="toggleQrMenu(record.id, $event)"
         title="QR Options"
         aria-label="QR options"
         class="rounded p-1.5 text-muted-foreground hover:bg-primary/10 hover:text-primary"
@@ -1589,9 +1660,16 @@ function updateDateSettings(
         <QrCode class="size-4" />
     </button>
 
+
+<Teleport to="body">
     <div
         v-if="openQrMenuRecordId === record.id"
-        class="absolute right-0 top-full z-50 mt-1 flex gap-1 rounded-lg border bg-background p-1 shadow-lg"
+        data-record-menu
+        class="fixed z-[100] flex gap-1 rounded-lg border bg-background p-1 shadow-lg"
+        :style="{
+            top: `${recordMenuPosition.top}px`,
+            left: `${recordMenuPosition.left}px`,
+        }"
     >
         <a
             :href="`/workspace/${workspace.id}/records/${record.id}/qr`"
@@ -1617,6 +1695,8 @@ function updateDateSettings(
             <ScanQrCode class="size-4" />
         </button>
     </div>
+</Teleport>
+
 </div>
 
     <button
