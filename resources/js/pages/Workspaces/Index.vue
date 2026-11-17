@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { Link, router, useForm } from '@inertiajs/vue3';
-import { Plus, FolderGit2, Pencil, QrCode, LayoutDashboard } from '@lucide/vue';
+import { Plus, FolderGit2, Pencil, QrCode, LayoutDashboard, Trash2 } from '@lucide/vue';
 
 interface WorkspaceColumn {
     id: number;
@@ -68,6 +68,19 @@ function saveWorkspace() {
         onSuccess: () => {
             showEdit.value = false;
         },
+    });
+}
+function deleteWorkspace(workspace: Workspace) {
+    if (
+        !confirm(
+            `Delete "${workspace.name}"?\n\nThis will permanently delete all records, columns, groups, and attachments in this workspace.`
+        )
+    ) {
+        return;
+    }
+
+    router.delete(`/workspace/${workspace.id}`, {
+        preserveScroll: true,
     });
 }
 function availableOperations(type: string) {
@@ -158,6 +171,14 @@ function availableOperations(type: string) {
                         <Pencil class="size-4" />
                         Edit Workspace
                     </button>
+<button
+    type="button"
+    class="ml-4 inline-flex items-center gap-2 text-sm text-destructive hover:text-destructive/80"
+    @click="deleteWorkspace(workspace)"
+>
+    <Trash2 class="size-4" />
+    Delete
+</button>
                     <Link
                         :href="`/workspace/${workspace.id}/dashboard`"
                         class="ml-4 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"

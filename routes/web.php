@@ -52,6 +52,9 @@ Route::get('workspaces', [WorkspaceController::class, 'index'])
 Route::post('workspace', [WorkspaceController::class, 'store'])
     ->name('workspace.store');
 
+Route::delete('workspace/{workspace}', [WorkspaceController::class, 'destroy'])
+    ->name('workspace.destroy');
+
 Route::get('workspace/{workspace}', [RecordController::class, 'index'])
     ->name('workspace.show');
 

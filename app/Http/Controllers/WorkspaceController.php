@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Storage;
 
 class WorkspaceController extends Controller
 {
@@ -150,5 +151,28 @@ public function show(Request $request, Workspace $workspace): Response
     return Inertia::render('Workspaces/Show', [
         'workspace' => $workspace->load('columns'),
     ]);
+}
+public function destroy(Request $request, Workspace $workspace): RedirectResponse
+{
+    abort_unless(
+        (int) $workspace->user_id === (int) $request->user()->id,
+        404
+    );
+
+    DB::transaction(function () use ($workspace) {
+        $paths = \App\Models\RecordFile::whereHas(
+            'record',
+            fn ($query) => $query->where('workspace_id', $workspace->id)
+        )->pluck('path');
+
+        foreach ($paths as $path) {
+            Storage::disk('local')->delete($path);
+        }
+
+        $workspace->delete();
+    });
+
+    return redirect()->route('workspaces.index')
+        ->with('success', 'Workspace deleted successfully.');
 }
 }
