@@ -9,8 +9,16 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
+import { useSidebar } from '@/components/ui/sidebar';
 
 const { isCurrentUrl } = useCurrentUrl();
+const { isMobile, setOpenMobile } = useSidebar();
+
+function closeMobileSidebar() {
+    if (isMobile.value) {
+        setOpenMobile(false);
+    }
+}
 </script>
 
 <template>
@@ -23,7 +31,7 @@ const { isCurrentUrl } = useCurrentUrl();
                     as-child
                     :is-active="isCurrentUrl('/dashboard')"
                 >
-                    <Link href="/dashboard">
+                    <Link href="/dashboard" @click="closeMobileSidebar">
                         <LayoutGrid />
                         <span>Dashboard</span>
                     </Link>
@@ -41,7 +49,7 @@ const { isCurrentUrl } = useCurrentUrl();
                     as-child
                     :is-active="isCurrentUrl('/workspaces')"
                 >
-                    <Link href="/workspaces">
+                    <Link href="/workspaces" @click="closeMobileSidebar">
                         <LayoutGrid />
                         <span>Workspaces</span>
                     </Link>
