@@ -38,4 +38,9 @@ public function files(): HasMany
 {
     return $this->hasMany(RecordFile::class);
 }
+public function versions(): HasMany
+{
+    return $this->hasMany(RecordVersion::class)
+        ->orderBy('version_number', 'desc');
+}
 }

@@ -247,9 +247,15 @@ public function store(Request $request, Workspace $workspace)
         }
     }
 
-    $workspace->records()->create([
-        'data' => $recordData,
-    ]);
+$record = $workspace->records()->create([
+    'data' => $recordData,
+]);
+
+$record->versions()->create([
+    'user_id' => $request->user()->id,
+    'version_number' => 1,
+    'data' => $recordData,
+]);
 
     return back()->with('success', 'Record created successfully.');
 }
@@ -306,7 +312,15 @@ if ($column->is_required && $value === '') {
 $data[$column->key] = $value;
     }
 
+if ($data != ($record->data ?? [])) {
     $record->update(['data' => $data]);
+
+    $record->versions()->create([
+        'user_id' => $request->user()->id,
+        'version_number' => $record->versions()->max('version_number') + 1,
+        'data' => $data,
+    ]);
+}
 
     return back();
 }
@@ -580,18 +594,21 @@ if ($column->is_required && $value === '' && ! $hasBooleanDefault) {
                     $record = $existingRecords[$value];
                     $existingData = $record->data ?? [];
 
-                    foreach ($data as $key => $newValue) {
-                        if ($newValue !== '') {
-                            $existingData[$key] = $newValue;
-                        }
-                    }
+foreach ($data as $key => $newValue) {
+    if ($newValue !== '') {
+        $existingData[$key] = $newValue;
+    }
+}
 
-                    $updates[] = [
-                        'id' => $record->id,
-                        'data' => json_encode($existingData),
-                    ];
+if ($existingData != ($record->data ?? [])) {
+    $updates[] = [
+        'id' => $record->id,
+        'data' => $existingData,
+    ];
 
-                    $updated++;
+    $updated++;
+}
+
                     continue;
                 }
             }
@@ -618,20 +635,33 @@ foreach ($columns as $column) {
     fclose($file);
 
     // Save everything only after the entire CSV is validated.
-    DB::transaction(function () use ($newRecords, $updates) {
-        foreach ($updates as $update) {
-            DB::table('records')
-                ->where('id', $update['id'])
-                ->update([
-                    'data' => $update['data'],
-                    'updated_at' => now(),
-                ]);
-        }
+DB::transaction(function () use ($workspace, $request, $newRecords, $updates) {
+    foreach ($updates as $update) {
+        $record = $workspace->records()->findOrFail($update['id']);
 
-        foreach (array_chunk($newRecords, 500) as $chunk) {
-            DB::table('records')->insert($chunk);
-        }
-    });
+        $record->update([
+            'data' => $update['data'],
+        ]);
+
+        $record->versions()->create([
+            'user_id' => $request->user()->id,
+            'version_number' => $record->versions()->max('version_number') + 1,
+            'data' => $update['data'],
+        ]);
+    }
+
+    foreach ($newRecords as $newRecord) {
+        $record = $workspace->records()->create([
+            'data' => json_decode($newRecord['data'], true),
+        ]);
+
+        $record->versions()->create([
+            'user_id' => $request->user()->id,
+            'version_number' => 1,
+            'data' => $record->data,
+        ]);
+    }
+});
 
     return back()->with(
         'success',
