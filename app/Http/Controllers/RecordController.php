@@ -668,6 +668,34 @@ DB::transaction(function () use ($workspace, $request, $newRecords, $updates) {
         count($newRecords) . " imported, {$updated} updated, {$skipped} skipped."
     );
 }
+public function history(
+    Request $request,
+    Workspace $workspace,
+    Record $record
+) {
+    abort_unless(
+        (int) $workspace->user_id === (int) $request->user()->id,
+        404
+    );
+
+    abort_unless(
+        (int) $record->workspace_id === (int) $workspace->id,
+        404
+    );
+
+    return response()->json(
+        $record->versions()
+            ->with('user:id,name')
+            ->get()
+            ->map(fn ($version) => [
+                'id' => $version->id,
+                'version_number' => $version->version_number,
+                'data' => $version->data,
+                'user' => $version->user?->name ?? 'Deleted user',
+                'created_at' => $version->created_at,
+            ])
+    );
+}
 public function qr(
     Request $request,
     Workspace $workspace,

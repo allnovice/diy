@@ -4,6 +4,7 @@ import { onMounted, onUnmounted, ref } from 'vue';
 import QrScanner from '@/components/QrScanner.vue';
 import {
     Pencil,
+    History,
     Trash2,
     Save,
     XSquare,
@@ -86,6 +87,20 @@ filters: {
 
 const showColumnManager = ref(false);
 const showCreateRecord = ref(false);
+const showRecordHistory = ref(false);
+const historyRecordId = ref<number | null>(null);
+interface RecordVersion {
+    id: number;
+    version_number: number;
+    data: Record<string, string>;
+    user: string;
+    created_at: string;
+}
+
+const recordVersions = ref<RecordVersion[]>([]);
+const historyLoading = ref(false);
+const historyError = ref('');
+
 const showQrScanner = ref(false);
 const scanningRecord = ref<Record<string, any> | null>(null);
 const qrResult = ref<'success' | 'failed' | null>(null);
@@ -527,6 +542,34 @@ function deleteRecord(recordId: number) {
             preserveScroll: true,
         },
     );
+}
+async function openRecordHistory(recordId: number) {
+    historyRecordId.value = recordId;
+    showRecordHistory.value = true;
+    historyLoading.value = true;
+    historyError.value = '';
+    recordVersions.value = [];
+
+    try {
+        const response = await fetch(
+            `/workspace/${props.workspace.id}/records/${recordId}/history`,
+            {
+                headers: {
+                    Accept: 'application/json',
+                },
+            },
+        );
+
+        if (!response.ok) {
+            throw new Error('Unable to load record history.');
+        }
+
+        recordVersions.value = await response.json();
+    } catch {
+        historyError.value = 'Failed to load record history.';
+    } finally {
+        historyLoading.value = false;
+    }
 }
 const csvFile = ref<File | null>(null);
 const csvPreview = ref<PreviewRow[]>([]);
@@ -1699,6 +1742,16 @@ function updateDateSettings(
 
 </div>
 
+<button
+    type="button"
+    @click="openRecordHistory(record.id)"
+    title="History"
+    aria-label="Record history"
+    class="ml-1 rounded p-1.5 text-muted-foreground hover:bg-primary/10 hover:text-primary"
+>
+    <History class="size-4" />
+</button>
+
     <button
         type="button"
         @click="deleteRecord(record.id)"
@@ -2000,5 +2053,80 @@ function updateDateSettings(
         class="w-32 rounded-md border bg-background px-3 py-2"
     />
 </template>
-    
+
+<!-- Record History Dialog -->
+<div
+    v-if="showRecordHistory"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+>
+    <div class="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-xl border bg-background p-6 shadow-xl">
+        <div class="mb-5 flex items-center justify-between">
+            <div>
+                <h2 class="text-lg font-semibold">
+                    Record History
+                </h2>
+                <p class="text-sm text-muted-foreground">
+                    Record #{{ historyRecordId }}
+                </p>
+            </div>
+
+            <button
+                type="button"
+                class="rounded-md border px-3 py-1.5 text-sm"
+                @click="showRecordHistory = false"
+            >
+                Close
+            </button>
+        </div>
+
+        <div v-if="historyLoading" class="py-8 text-center text-muted-foreground">
+            Loading history...
+        </div>
+
+        <div v-else-if="historyError" class="py-8 text-center text-destructive">
+            {{ historyError }}
+        </div>
+
+        <div v-else-if="recordVersions.length === 0" class="py-8 text-center text-muted-foreground">
+            No version history available.
+        </div>
+
+        <div v-else class="space-y-4">
+            <div
+                v-for="version in recordVersions"
+                :key="version.id"
+                class="rounded-lg border p-4"
+            >
+                <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <span class="font-semibold">
+                        Version {{ version.version_number }}
+                    </span>
+
+                    <span class="text-xs text-muted-foreground">
+                        {{ new Date(version.created_at).toLocaleString() }}
+                    </span>
+                </div>
+
+                <p class="mb-3 text-xs text-muted-foreground">
+                    Changed by {{ version.user }}
+                </p>
+
+                <div class="space-y-2">
+                    <div
+                        v-for="(value, key) in version.data"
+                        :key="key"
+                        class="grid grid-cols-2 gap-3 border-t pt-2 text-sm"
+                    >
+                        <span class="font-medium text-muted-foreground">
+                            {{ key }}
+                        </span>
+                        <span class="break-words">
+                            {{ value || '—' }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>    
 </template>

@@ -110,6 +110,11 @@ Route::get(
     [RecordController::class, 'qr']
 )->name('workspace.records.qr');
 
+Route::get(
+    'workspace/{workspace}/records/{record}/history',
+    [RecordController::class, 'history']
+)->name('workspace.records.history');
+
 Route::post(
     'workspace/{workspace}/records/{record}/qr/scan',
     [RecordController::class, 'scanQr']
