@@ -268,7 +268,9 @@ $record->versions()->create([
     'data' => $recordData,
 ]);
 
-    return back()->with('success', 'Record created successfully.');
+return back()
+    ->with('success', 'Record created successfully.')
+    ->with('created_record_id', $record->id);
 }
 public function update(Request $request, Workspace $workspace, Record $record)
 {

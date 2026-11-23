@@ -363,6 +363,10 @@ function searchRecords() {
     );
 }
 const newRecordData = ref<Record<string, string>>({});
+const pendingFiles = ref<File[]>([]);
+const pendingFileInput = ref<HTMLInputElement | null>(null);
+const pendingFileColumnId = ref<number | null>(null);
+const showCreateMenu = ref(false);
 function openCreateRecord() {
     newRecordData.value = {};
 
@@ -377,6 +381,107 @@ function openCreateRecord() {
 
     showCreateRecord.value = true;
 }
+function handleAddRecordClick(event: MouseEvent) {
+    const fileColumns = props.workspace.columns.filter(
+        column => column.type === 'file'
+    );
+
+    if (
+        props.workspace.identifier_type === 'manual' ||
+        fileColumns.length === 0
+    ) {
+        openCreateRecord();
+        return;
+    }
+
+    if (showCreateMenu.value) {
+        showCreateMenu.value = false;
+        return;
+    }
+
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+
+    const menuHeight = 48;
+    const menuWidth = 84;
+
+    recordMenuPosition.value = {
+        top: rect.bottom + menuHeight > window.innerHeight
+            ? rect.top - menuHeight
+            : rect.bottom + 4,
+        left: Math.max(
+            8,
+            Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8)
+        ),
+    };
+
+    showCreateMenu.value = true;
+}
+
+function startFileFirstCreate() {
+    showCreateMenu.value = false;
+
+    const fileColumns = props.workspace.columns.filter(
+        column => column.type === 'file'
+    );
+
+    if (fileColumns.length === 1) {
+        pendingFileColumnId.value = fileColumns[0].id;
+        pendingFileInput.value?.click();
+    }
+}
+function handlePendingFileSelection(event: Event) {
+    const input = event.target as HTMLInputElement;
+
+    if (!input.files?.length) return;
+
+    pendingFiles.value = Array.from(input.files);
+
+    openCreateRecord();
+
+    input.value = '';
+}
+async function uploadPendingFiles(recordId: number): Promise<boolean> {
+    if (!pendingFiles.value.length) return true;
+
+    if (!pendingFileColumnId.value) {
+        alert('Please select a File column.');
+        return false;
+    }
+
+    const formData = new FormData();
+
+    pendingFiles.value.forEach(file => {
+        formData.append('files[]', file);
+    });
+
+    try {
+        const response = await fetch(
+            `/workspace/${props.workspace.id}/records/${recordId}/columns/${pendingFileColumnId.value}/files`,
+            {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN':
+                        document.querySelector<HTMLMetaElement>(
+                            'meta[name="csrf-token"]',
+                        )?.content ?? '',
+                },
+                body: formData,
+            },
+        );
+
+        if (!response.ok) {
+            const result = await response.json();
+            alert(result.message || 'File upload failed.');
+            return false;
+        }
+
+        return true;
+    } catch {
+        alert('File upload failed.');
+        return false;
+    }
+}
 const creatingRecord = ref(false);
 function createRecord() {
     if (creatingRecord.value) return;
@@ -390,9 +495,22 @@ function createRecord() {
         },
         {
             preserveScroll: true,
-            onSuccess: () => {
+            onSuccess: async page => {
+                const flash = page.props.flash as {
+                    created_record_id?: number;
+                };
+
+                const recordId = flash.created_record_id;
+
+                if (pendingFiles.value.length && recordId) {
+                    await uploadPendingFiles(recordId);
+                }
+
+                pendingFiles.value = [];
+                pendingFileColumnId.value = null;
                 showCreateRecord.value = false;
                 newRecordData.value = {};
+                router.reload({ preserveScroll: true });
             },
             onFinish: () => {
                 creatingRecord.value = false;
@@ -1425,15 +1543,49 @@ function updateDateSettings(
     <Paperclip class="h-4 w-4" />
 </button>
 
-<button
-    type="button"
-    title="Create new record"
-    aria-label="Create new record"
-    class="rounded-md border p-2 hover:bg-muted"
-    @click="openCreateRecord"
->
-    <Plus class="h-4 w-4" />
-</button>
+<div class="relative">
+    <button
+        type="button"
+        title="Create new record"
+        aria-label="Create new record"
+        class="rounded-md border p-2 hover:bg-muted"
+        @click="handleAddRecordClick"
+    >
+        <Plus class="h-4 w-4" />
+    </button>
+
+<Teleport to="body">
+    <div
+        v-if="showCreateMenu"
+        data-record-menu
+        class="fixed z-[100] flex gap-1 rounded-lg border bg-background p-1 shadow-lg"
+        :style="{
+            top: `${recordMenuPosition.top}px`,
+            left: `${recordMenuPosition.left}px`,
+        }"
+    >
+        <button
+            type="button"
+            title="Create Record"
+            aria-label="Create Record"
+            class="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+            @click="showCreateMenu = false; openCreateRecord()"
+        >
+            <Plus class="size-4" />
+        </button>
+
+        <button
+            type="button"
+            title="Upload File First"
+            aria-label="Upload File First"
+            class="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+            @click="startFileFirstCreate"
+        >
+            <Paperclip class="size-4" />
+        </button>
+    </div>
+</Teleport>
+</div>
 
     <span class="text-sm text-muted-foreground">
         {{ selectedRecordIds.length }} selected
@@ -1447,7 +1599,13 @@ function updateDateSettings(
     class="hidden"
     @change="handleFileUpload"
 />
-
+<input
+    ref="pendingFileInput"
+    type="file"
+    multiple
+    class="hidden"
+    @change="handlePendingFileSelection"
+/>
 
     <div class="overflow-x-auto">
         <table class="w-full min-w-max border-collapse text-left text-sm">

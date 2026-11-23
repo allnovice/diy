@@ -41,6 +41,9 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+'flash' => [
+    'created_record_id' => fn () => $request->session()->get('created_record_id'),
+],
 'workspaces' => fn () => $request->user()
     ? $request->user()->workspaces()->select('id', 'name')->get()
     : [],
