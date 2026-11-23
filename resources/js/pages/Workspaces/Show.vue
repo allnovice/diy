@@ -377,7 +377,12 @@ function openCreateRecord() {
 
     showCreateRecord.value = true;
 }
+const creatingRecord = ref(false);
 function createRecord() {
+    if (creatingRecord.value) return;
+
+    creatingRecord.value = true;
+
     router.post(
         `/workspace/${props.workspace.id}/records`,
         {
@@ -388,6 +393,9 @@ function createRecord() {
             onSuccess: () => {
                 showCreateRecord.value = false;
                 newRecordData.value = {};
+            },
+            onFinish: () => {
+                creatingRecord.value = false;
             },
         },
     );
@@ -1805,9 +1813,12 @@ function updateDateSettings(
 
         <form @submit.prevent="createRecord" class="space-y-4">
             <div
-                v-for="column in workspace.columns.filter(
-                    c => !c.is_system && c.type !== 'file'
-                )"
+v-for="column in workspace.columns.filter(
+    c =>
+        !c.is_system &&
+        c.type !== 'file' &&
+        !(c.is_unique && workspace.identifier_type !== 'manual')
+)"
                 :key="column.id"
                 class="space-y-1"
             >
@@ -1854,12 +1865,14 @@ function updateDateSettings(
                     Cancel
                 </button>
 
-                <button
-                    type="submit"
-                    class="rounded-md bg-primary px-4 py-2 text-primary-foreground"
-                >
-                    Create Record
-                </button>
+<button
+    type="submit"
+    :disabled="creatingRecord"
+    class="rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+>
+    {{ creatingRecord ? 'Creating...' : 'Create Record' }}
+</button>
+
             </div>
         </form>
     </div>
