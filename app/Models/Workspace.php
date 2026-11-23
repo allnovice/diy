@@ -12,6 +12,7 @@ class Workspace extends Model
         'user_id',
         'name',
         'description',
+        'identifier_type',
         'qr_enabled',
         'qr_settings',
     ];

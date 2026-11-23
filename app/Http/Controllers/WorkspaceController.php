@@ -37,6 +37,10 @@ public function index(Request $request): Response
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'identifier_label' => ['required', 'string', 'max:100'],
+            'identifier_type' => [
+                'required',
+                'in:manual,sequential,prefix_sequential,date_sequential,prefix_date_sequential,random,uuid,prefix_random',
+            ],
         ]);
 
         DB::transaction(function () use ($request, $validated) {
@@ -44,6 +48,7 @@ public function index(Request $request): Response
                 'user_id' => $request->user()->id,
                 'name' => $validated['name'],
                 'description' => $validated['description'] ?? null,
+                'identifier_type' => $validated['identifier_type'],
             ]);
 
 // Unique identifier column

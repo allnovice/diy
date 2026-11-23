@@ -1,10 +1,18 @@
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 
 const form = useForm({
     name: '',
     description: '',
     identifier_label: '',
+    identifier_type: 'manual',
 });
 
 function submit() {
@@ -71,6 +79,39 @@ function submit() {
                     {{ form.errors.identifier_label }}
                 </p>
             </div>
+<div>
+    <label class="mb-2 block text-sm font-medium">
+        Unique ID Generation Method
+    </label>
+
+<Select v-model="form.identifier_type">
+    <SelectTrigger class="w-full">
+        <SelectValue placeholder="Select generation method" />
+    </SelectTrigger>
+
+    <SelectContent>
+        <SelectItem value="manual">Manual</SelectItem>
+        <SelectItem value="sequential">Sequential</SelectItem>
+        <SelectItem value="prefix_sequential">Prefix + Sequential</SelectItem>
+        <SelectItem value="date_sequential">Date + Sequential</SelectItem>
+        <SelectItem value="prefix_date_sequential">
+            Prefix + Date + Sequence
+        </SelectItem>
+        <SelectItem value="random">Random Alphanumeric</SelectItem>
+        <SelectItem value="uuid">UUID</SelectItem>
+        <SelectItem value="prefix_random">Prefix + Random</SelectItem>
+    </SelectContent>
+</Select>
+
+    <p class="mt-1 text-xs text-muted-foreground">
+        This setting can only be selected during workspace creation
+        and cannot be changed afterward.
+    </p>
+
+    <p v-if="form.errors.identifier_type" class="text-sm text-red-500">
+        {{ form.errors.identifier_type }}
+    </p>
+</div>
 
             <button
                 type="submit"

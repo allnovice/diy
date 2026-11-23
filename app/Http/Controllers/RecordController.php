@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Validator;
 use App\Models\Record;
 use App\Services\QrCodeService;
 use Illuminate\Pagination\LengthAwarePaginator;
+use App\Services\UniqueIdGenerator;
 
 class RecordController extends Controller
 {
@@ -172,7 +173,7 @@ return Inertia::render('Workspaces/Show', [
 ]);
 
 }
-public function store(Request $request, Workspace $workspace)
+public function store(Request $request, Workspace $workspace, UniqueIdGenerator $idGenerator)
 {
     abort_unless(
         (int) $workspace->user_id === (int) $request->user()->id,
@@ -191,8 +192,16 @@ public function store(Request $request, Workspace $workspace)
 
     $recordData = [];
 
+$identifier = $columns->firstWhere('is_unique', true);
+
+$autoGenerateIdentifier = $workspace->identifier_type !== 'manual';
+
     foreach ($columns as $column) {
         $value = trim((string) ($data['data'][$column->key] ?? ''));
+
+if ($column->is_unique && $autoGenerateIdentifier) {
+    continue;
+}
 
         if ($column->is_required && $value === '') {
             return back()->withErrors([
@@ -228,7 +237,9 @@ public function store(Request $request, Workspace $workspace)
         $recordData[$column->key] = $value;
     }
 
-    $identifier = $columns->firstWhere('is_unique', true);
+if ($identifier && $autoGenerateIdentifier) {
+    $recordData[$identifier->key] = $idGenerator->generate($workspace);
+}
 
     if ($identifier) {
         $value = $recordData[$identifier->key] ?? '';
