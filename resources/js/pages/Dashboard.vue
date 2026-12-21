@@ -34,12 +34,20 @@ const props = defineProps<{
 
 const widgets = ref<DashboardWidget[]>([]);
 const showForm = ref(false);
+const isEditing = ref(false);
+const editingWidgetId = ref<number | null>(null);
 const isLoading = ref(false);
 const isSaving = ref(false);
 const pageError = ref('');
 const formError = ref('');
 
 const newWidget = ref({
+    title: '',
+    query: '',
+    widget_type: 'table' as WidgetType,
+});
+
+const editWidget = ref({
     title: '',
     query: '',
     widget_type: 'table' as WidgetType,
@@ -74,9 +82,10 @@ async function loadWidgets() {
 
         widgets.value = await response.json();
     } catch (error) {
-        pageError.value = error instanceof Error
-            ? error.message
-            : 'Unable to load dashboard widgets.';
+        pageError.value =
+            error instanceof Error
+                ? error.message
+                : 'Unable to load dashboard widgets.';
     } finally {
         isLoading.value = false;
     }
@@ -105,9 +114,7 @@ async function createWidget() {
         const data = await response.json();
 
         if (!response.ok) {
-            throw new Error(
-                data.message || 'Unable to save the widget.',
-            );
+            throw new Error(data.message || 'Unable to save the widget.');
         }
 
         newWidget.value = {
@@ -119,9 +126,74 @@ async function createWidget() {
         showForm.value = false;
         await loadWidgets();
     } catch (error) {
-        formError.value = error instanceof Error
-            ? error.message
-            : 'Unable to save the widget.';
+        formError.value =
+            error instanceof Error
+                ? error.message
+                : 'Unable to save the widget.';
+    } finally {
+        isSaving.value = false;
+    }
+}
+
+function startEditing(widget: DashboardWidget) {
+    editingWidgetId.value = widget.id;
+
+    editWidget.value = {
+        title: widget.title,
+        query: widget.query,
+        widget_type: widget.widget_type,
+    };
+
+    formError.value = '';
+    isEditing.value = true;
+}
+
+function cancelEditing() {
+    isEditing.value = false;
+    editingWidgetId.value = null;
+    formError.value = '';
+}
+
+async function updateWidget() {
+    if (editingWidgetId.value === null) {
+        return;
+    }
+
+    isSaving.value = true;
+    formError.value = '';
+
+    try {
+        const csrfToken = document.querySelector<HTMLMetaElement>(
+            'meta[name="csrf-token"]',
+        )?.content;
+
+        const response = await fetch(
+            `/organization-dashboard/widgets/${editingWidgetId.value}`,
+            {
+                method: 'PUT',
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    ...(csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {}),
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify(editWidget.value),
+            },
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || 'Unable to update the widget.');
+        }
+
+        cancelEditing();
+        await loadWidgets();
+    } catch (error) {
+        formError.value =
+            error instanceof Error
+                ? error.message
+                : 'Unable to update the widget.';
     } finally {
         isSaving.value = false;
     }
@@ -137,17 +209,14 @@ async function deleteWidget(id: number) {
             'meta[name="csrf-token"]',
         )?.content;
 
-        const response = await fetch(
-            `/organization-dashboard/widgets/${id}`,
-            {
-                method: 'DELETE',
-                headers: {
-                    Accept: 'application/json',
-                    ...(csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {}),
-                },
-                credentials: 'same-origin',
+        const response = await fetch(`/organization-dashboard/widgets/${id}`, {
+            method: 'DELETE',
+            headers: {
+                Accept: 'application/json',
+                ...(csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {}),
             },
-        );
+            credentials: 'same-origin',
+        });
 
         if (!response.ok) {
             throw new Error('Unable to delete the widget.');
@@ -155,9 +224,10 @@ async function deleteWidget(id: number) {
 
         await loadWidgets();
     } catch (error) {
-        pageError.value = error instanceof Error
-            ? error.message
-            : 'Unable to delete the widget.';
+        pageError.value =
+            error instanceof Error
+                ? error.message
+                : 'Unable to delete the widget.';
     }
 }
 
@@ -324,8 +394,9 @@ onMounted(loadWidgets);
                         class="w-full rounded-lg border bg-background px-3 py-2 font-mono text-sm"
                     />
                     <p class="mt-1 text-xs text-muted-foreground">
-                        Use SELECT queries against your available reporting tables.
-                        Charts use the first column as labels and the second as values.
+                        Use SELECT queries against your available reporting
+                        tables. Charts use the first column as labels and the
+                        second as values.
                     </p>
                 </div>
 
@@ -376,13 +447,95 @@ onMounted(loadWidgets);
                 <div class="mb-4 flex items-center justify-between gap-3">
                     <h3 class="font-semibold">{{ widget.title }}</h3>
 
-                    <button
-                        type="button"
-                        class="text-sm text-destructive hover:underline"
-                        @click="deleteWidget(widget.id)"
-                    >
-                        Delete
-                    </button>
+                    <div class="flex gap-3">
+                        <button
+                            type="button"
+                            class="text-sm text-primary hover:underline"
+                            @click="startEditing(widget)"
+                        >
+                            Edit
+                        </button>
+
+                        <button
+                            type="button"
+                            class="text-sm text-destructive hover:underline"
+                            @click="deleteWidget(widget.id)"
+                        >
+                            Delete
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Edit Widget Form -->
+                <div
+                    v-if="isEditing && editingWidgetId === widget.id"
+                    class="flex flex-col gap-4"
+                >
+                    <div>
+                        <label class="mb-1 block text-sm font-medium">
+                            Widget Title
+                        </label>
+                        <input
+                            v-model="editWidget.title"
+                            type="text"
+                            required
+                            maxlength="255"
+                            class="w-full rounded-lg border bg-background px-3 py-2 text-sm"
+                        />
+                    </div>
+
+                    <div>
+                        <label class="mb-1 block text-sm font-medium">
+                            Visualization
+                        </label>
+                        <select
+                            v-model="editWidget.widget_type"
+                            class="w-full rounded-lg border bg-background px-3 py-2 text-sm"
+                        >
+                            <option value="number">Number / KPI</option>
+                            <option value="table">Table</option>
+                            <option value="bar">Bar Chart</option>
+                            <option value="line">Line Chart</option>
+                            <option value="pie">Pie Chart</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="mb-1 block text-sm font-medium">
+                            SQL Query
+                        </label>
+                        <textarea
+                            v-model="editWidget.query"
+                            required
+                            rows="7"
+                            maxlength="5000"
+                            class="w-full rounded-lg border bg-background px-3 py-2 font-mono text-sm"
+                        />
+                    </div>
+
+                    <p v-if="formError" class="text-sm text-destructive">
+                        {{ formError }}
+                    </p>
+
+                    <div class="flex gap-2">
+                        <button
+                            type="button"
+                            :disabled="isSaving"
+                            class="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
+                            @click="updateWidget"
+                        >
+                            {{ isSaving ? 'Saving...' : 'Save Changes' }}
+                        </button>
+
+                        <button
+                            type="button"
+                            :disabled="isSaving"
+                            class="rounded-lg border px-4 py-2 text-sm hover:bg-muted"
+                            @click="cancelEditing"
+                        >
+                            Cancel
+                        </button>
+                    </div>
                 </div>
 
                 <p v-if="widget.error" class="text-sm text-destructive">
@@ -420,7 +573,8 @@ onMounted(loadWidgets);
 
                             <tbody>
                                 <tr
-                                    v-for="(row, rowIndex) in widget.result.rows"
+                                    v-for="(row, rowIndex) in widget.result
+                                        .rows"
                                     :key="rowIndex"
                                     class="border-b last:border-0"
                                 >
