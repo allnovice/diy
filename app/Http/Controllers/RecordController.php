@@ -127,13 +127,12 @@ $blocks = $blocks->sort(function ($a, $b) use (
 $sortedRecords = $blocks->flatten(1)->values();
 
 // Paginate without splitting groups.
-$perPage = 25;
 $currentPage = LengthAwarePaginator::resolveCurrentPage();
-$total = $sortedRecords->count();
 
 $pages = [];
 $pageItems = collect();
 $count = 0;
+$perPage = 25;
 
 foreach ($blocks as $block) {
     $blockSize = $block->count();
@@ -152,11 +151,14 @@ if ($pageItems->isNotEmpty()) {
     $pages[] = $pageItems;
 }
 
+$total = $sortedRecords->count();
+$lastPage = max(count($pages), 1);
+
 $pageItems = $pages[$currentPage - 1] ?? collect();
 
 $recordsPaginator = new LengthAwarePaginator(
     $pageItems->values(),
-    $total,
+    $lastPage * $perPage,
     $perPage,
     $currentPage,
     [
@@ -164,6 +166,7 @@ $recordsPaginator = new LengthAwarePaginator(
         'query' => request()->query(),
     ]
 );
+
 return Inertia::render('Workspaces/Show', [
     'workspace' => $workspace->load('columns'),
     'records' => $recordsPaginator,
