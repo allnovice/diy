@@ -7,6 +7,8 @@ use App\Http\Controllers\RecordController;
 use App\Http\Controllers\WorkspaceDashboardWidgetController;
 use App\Http\Controllers\RecordGroupController;
 use App\Http\Controllers\RecordFileController;
+use App\Http\Controllers\SqlConsoleController;
+use App\Http\Controllers\OrganizationDashboardWidgetController;
 
 Route::inertia('/', 'Welcome')->name('home');
 
@@ -42,6 +44,35 @@ Route::get('dashboard', function (\Illuminate\Http\Request $request) {
         ->get(),
 ]);
 })->name('dashboard');
+
+Route::get('sql-console', function () {
+    return \Inertia\Inertia::render('SqlConsole');
+})->name('sql-console');
+
+Route::post(
+    'sql-console/execute',
+    [SqlConsoleController::class, 'execute']
+)->name('sql-console.execute');
+
+Route::get(
+    'organization-dashboard/widgets',
+    [OrganizationDashboardWidgetController::class, 'index']
+)->name('organization-dashboard.widgets.index');
+
+Route::post(
+    'organization-dashboard/widgets',
+    [OrganizationDashboardWidgetController::class, 'store']
+)->name('organization-dashboard.widgets.store');
+
+Route::put(
+    'organization-dashboard/widgets/{widget}',
+    [OrganizationDashboardWidgetController::class, 'update']
+)->name('organization-dashboard.widgets.update');
+
+Route::delete(
+    'organization-dashboard/widgets/{widget}',
+    [OrganizationDashboardWidgetController::class, 'destroy']
+)->name('organization-dashboard.widgets.destroy');
 
 Route::get('workspace/create', [WorkspaceController::class, 'create'])
     ->name('workspace.create');
