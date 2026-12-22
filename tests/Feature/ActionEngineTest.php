@@ -8,6 +8,7 @@ use App\Models\Workspace;
 use App\Models\WorkspaceColumn;
 use App\Services\Actions\ActionEngine;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class ActionEngineTest extends TestCase
@@ -97,17 +98,18 @@ class ActionEngineTest extends TestCase
 
         $this->assertNull($record->fresh()->data['test_column']);
     }
-public function test_it_rejects_incompatible_operations(): void
-{
-    [$workspace, $column, $record] = $this->createTestData('text');
 
-    $this->expectException(
-        \Illuminate\Validation\ValidationException::class
-    );
+    public function test_it_rejects_incompatible_operations(): void
+    {
+        [$workspace, $column, $record] = $this->createTestData('text');
 
-    app(ActionEngine::class)->execute($workspace, $record, [
-        'column_key' => $column->key,
-        'operation' => 'set_true',
-    ]);
-}
+        $this->expectException(
+            ValidationException::class
+        );
+
+        app(ActionEngine::class)->execute($workspace, $record, [
+            'column_key' => $column->key,
+            'operation' => 'set_true',
+        ]);
+    }
 }

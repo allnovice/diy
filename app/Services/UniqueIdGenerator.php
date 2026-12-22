@@ -14,17 +14,17 @@ class UniqueIdGenerator
 
             'sequential' => $this->sequential($workspace),
 
-            'prefix_sequential' => 'ID-' . $this->sequential($workspace),
+            'prefix_sequential' => 'ID-'.$this->sequential($workspace),
 
-            'date_sequential' => now()->format('Ymd') . '-' . $this->dailySequence($workspace),
+            'date_sequential' => now()->format('Ymd').'-'.$this->dailySequence($workspace),
 
-            'prefix_date_sequential' => 'ID-' . now()->format('Ymd') . '-' . $this->dailySequence($workspace),
+            'prefix_date_sequential' => 'ID-'.now()->format('Ymd').'-'.$this->dailySequence($workspace),
 
             'random' => Str::upper(Str::random(8)),
 
             'uuid' => (string) Str::uuid(),
 
-            'prefix_random' => 'ID-' . Str::upper(Str::random(8)),
+            'prefix_random' => 'ID-'.Str::upper(Str::random(8)),
 
             default => throw new \InvalidArgumentException('Unsupported identifier type.'),
         };

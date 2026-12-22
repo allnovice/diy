@@ -4,13 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\OrganizationDashboardWidget;
 use App\Services\SqlReportingService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 class OrganizationDashboardWidgetController extends Controller
 {
-    public function index(Request $request, SqlReportingService $reporting)
+    public function index(Request $request, SqlReportingService $reporting): JsonResponse
     {
         $widgets = OrganizationDashboardWidget::where(
             'user_id',
@@ -44,7 +44,7 @@ class OrganizationDashboardWidgetController extends Controller
         return response()->json($widgets);
     }
 
-    public function store(Request $request, SqlReportingService $reporting)
+    public function store(Request $request, SqlReportingService $reporting): JsonResponse
     {
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
@@ -78,7 +78,7 @@ class OrganizationDashboardWidgetController extends Controller
         Request $request,
         OrganizationDashboardWidget $widget,
         SqlReportingService $reporting
-    ) {
+    ): JsonResponse {
         abort_unless(
             $widget->user_id === $request->user()->id,
             403
@@ -111,7 +111,7 @@ class OrganizationDashboardWidgetController extends Controller
     public function destroy(
         Request $request,
         OrganizationDashboardWidget $widget
-    ) {
+    ): JsonResponse {
         abort_unless(
             $widget->user_id === $request->user()->id,
             403

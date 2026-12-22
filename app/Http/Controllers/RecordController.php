@@ -2,360 +2,368 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Record;
 use App\Models\Workspace;
+use App\Services\Actions\ActionEngine;
+use App\Services\DashboardWidgetService;
+use App\Services\QrCodeService;
+use App\Services\UniqueIdGenerator;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Inertia\Inertia;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
-use App\Models\Record;
-use App\Services\QrCodeService;
 use Illuminate\Pagination\LengthAwarePaginator;
-use App\Services\UniqueIdGenerator;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 
 class RecordController extends Controller
 {
-public function dashboard(
-    Request $request,
-    Workspace $workspace,
-    \App\Services\DashboardWidgetService $widgetService
-): \Inertia\Response {
-    abort_unless(
-        (int) $workspace->user_id === (int) $request->user()->id,
-        404
-    );
+    public function dashboard(
+        Request $request,
+        Workspace $workspace,
+        DashboardWidgetService $widgetService
+    ): InertiaResponse {
+        abort_unless(
+            (int) $workspace->user_id === (int) $request->user()->id,
+            404
+        );
 
-$workspace->load(['columns', 'dashboardWidgets']);
+        $workspace->load(['columns', 'dashboardWidgets']);
 
-$workspace->dashboardWidgets->each(function ($widget) use (
-    $workspace,
-    $widgetService
-) {
-    $widget->setAttribute(
-        'data',
-        $widgetService->calculate($workspace, $widget)
-    );
-});
-
-    return Inertia::render('Workspaces/Dashboard', [
-        'workspace' => $workspace,
-        'stats' => [
-            'total_records' => $workspace->records()->count(),
-            'recent_records' => $workspace->records()
-                ->where('created_at', '>=', now()->subDays(7))
-                ->count(),
-        ],
-    ]);
-}
-public function index(Request $request, Workspace $workspace)
-{
-    abort_unless(
-        (int) $workspace->user_id === (int) $request->user()->id,
-        404
-    );
-
-    $search = $request->input('search');
-$sort = $request->input('sort', 'created_at');
-$direction = $request->input('direction', 'desc');
-$direction = in_array($direction, ['asc', 'desc'], true)
-    ? $direction
-    : 'desc';
-
-$sortColumn = $workspace->columns()
-    ->where('key', $sort)
-    ->first();
-
-if (! $sortColumn) {
-    $sort = 'created_at';
-    $direction = 'desc';
-}
-    $query = $workspace->records()->with('files.column');
-
-    if ($search) {
-        $query->where(function ($q) use ($search, $workspace) {
-            foreach ($workspace->columns as $column) {
-                $q->orWhereRaw(
-                    "JSON_UNQUOTE(JSON_EXTRACT(data, ?)) LIKE ?",
-                    ['$."' . $column->key . '"', "%{$search}%"]
-                );
-            }
+        $workspace->dashboardWidgets->each(function ($widget) use (
+            $workspace,
+            $widgetService
+        ) {
+            $widget->setAttribute(
+                'data',
+                $widgetService->calculate($workspace, $widget)
+            );
         });
+
+        return Inertia::render('Workspaces/Dashboard', [
+            'workspace' => $workspace,
+            'stats' => [
+                'total_records' => $workspace->records()->count(),
+                'recent_records' => $workspace->records()
+                    ->where('created_at', '>=', now()->subDays(7))
+                    ->count(),
+            ],
+        ]);
     }
 
-$allRecords = $query->get();
+    public function index(Request $request, Workspace $workspace): InertiaResponse
+    {
+        abort_unless(
+            (int) $workspace->user_id === (int) $request->user()->id,
+            404
+        );
 
-$sortValue = function ($record) use ($sort) {
-    return in_array($sort, ['created_at', 'updated_at'], true)
-        ? $record->{$sort}
-        : data_get($record->data, $sort);
-};
+        $search = $request->input('search');
+        $sort = $request->input('sort', 'created_at');
+        $direction = $request->input('direction', 'desc');
+        $direction = in_array($direction, ['asc', 'desc'], true)
+            ? $direction
+            : 'desc';
 
-// Treat each group as one block.
-// Ungrouped records each become their own block.
-$blocks = $allRecords->groupBy(function ($record) {
-    return $record->group_id
-        ? 'group-' . $record->group_id
-        : 'record-' . $record->id;
-});
+        $sortColumn = $workspace->columns()
+            ->where('key', $sort)
+            ->first();
 
-// Sort records inside each group.
-$blocks = $blocks->map(function ($block) use (
-    $sortValue,
-    $direction
-) {
-    return $block->sort(function ($a, $b) use (
-        $sortValue,
-        $direction
-    ) {
-        $result = $sortValue($a) <=> $sortValue($b);
+        if (! $sortColumn) {
+            $sort = 'created_at';
+            $direction = 'desc';
+        }
+        $query = $workspace->records()->with('files.column');
 
-        return $direction === 'desc' ? -$result : $result;
-    })->values();
-});
+        if ($search) {
+            $query->where(function ($q) use ($search, $workspace) {
+                foreach ($workspace->columns as $column) {
+                    $q->orWhereRaw(
+                        'JSON_UNQUOTE(JSON_EXTRACT(data, ?)) LIKE ?',
+                        ['$."'.$column->key.'"', "%{$search}%"]
+                    );
+                }
+            });
+        }
 
-// Sort groups and individual records by their first record.
-$blocks = $blocks->sort(function ($a, $b) use (
-    $sortValue,
-    $direction
-) {
-    $result = $sortValue($a->first()) <=> $sortValue($b->first());
+        $allRecords = $query->get();
 
-    return $direction === 'desc' ? -$result : $result;
-})->values();
+        $sortValue = function ($record) use ($sort) {
+            return in_array($sort, ['created_at', 'updated_at'], true)
+                ? $record->{$sort}
+                : data_get($record->data, $sort);
+        };
 
-// Flatten blocks without separating group members.
-$sortedRecords = $blocks->flatten(1)->values();
+        // Treat each group as one block.
+        // Ungrouped records each become their own block.
+        $blocks = $allRecords->groupBy(function ($record) {
+            return $record->group_id
+                ? 'group-'.$record->group_id
+                : 'record-'.$record->id;
+        });
 
-// Paginate without splitting groups.
-$currentPage = LengthAwarePaginator::resolveCurrentPage();
+        // Sort records inside each group.
+        $blocks = $blocks->map(function ($block) use (
+            $sortValue,
+            $direction
+        ) {
+            return $block->sort(function ($a, $b) use (
+                $sortValue,
+                $direction
+            ) {
+                $result = $sortValue($a) <=> $sortValue($b);
 
-$pages = [];
-$pageItems = collect();
-$count = 0;
-$perPage = 25;
+                return $direction === 'desc' ? -$result : $result;
+            })->values();
+        });
 
-foreach ($blocks as $block) {
-    $blockSize = $block->count();
+        // Sort groups and individual records by their first record.
+        $blocks = $blocks->sort(function ($a, $b) use (
+            $sortValue,
+            $direction
+        ) {
+            $result = $sortValue($a->first()) <=> $sortValue($b->first());
 
-    if ($count > 0 && $count + $blockSize > $perPage) {
-        $pages[] = $pageItems;
+            return $direction === 'desc' ? -$result : $result;
+        })->values();
+
+        // Flatten blocks without separating group members.
+        $sortedRecords = $blocks->flatten(1)->values();
+
+        // Paginate without splitting groups.
+        $currentPage = LengthAwarePaginator::resolveCurrentPage();
+
+        $pages = [];
         $pageItems = collect();
         $count = 0;
-    }
+        $perPage = 25;
 
-    $pageItems = $pageItems->concat($block);
-    $count += $blockSize;
-}
+        foreach ($blocks as $block) {
+            $blockSize = $block->count();
 
-if ($pageItems->isNotEmpty()) {
-    $pages[] = $pageItems;
-}
+            if ($count > 0 && $count + $blockSize > $perPage) {
+                $pages[] = $pageItems;
+                $pageItems = collect();
+                $count = 0;
+            }
 
-$total = $sortedRecords->count();
-$lastPage = max(count($pages), 1);
-
-$pageItems = $pages[$currentPage - 1] ?? collect();
-
-$recordsPaginator = new LengthAwarePaginator(
-    $pageItems->values(),
-    $lastPage * $perPage,
-    $perPage,
-    $currentPage,
-    [
-        'path' => request()->url(),
-        'query' => request()->query(),
-    ]
-);
-
-return Inertia::render('Workspaces/Show', [
-    'workspace' => $workspace->load('columns'),
-    'records' => $recordsPaginator,
-    'filters' => [
-        'search' => $search,
-    ],
-]);
-
-}
-public function store(Request $request, Workspace $workspace, UniqueIdGenerator $idGenerator)
-{
-    abort_unless(
-        (int) $workspace->user_id === (int) $request->user()->id,
-        404
-    );
-
-    $columns = $workspace->columns()
-        ->where('is_system', false)
-        ->where('type', '!=', 'file')
-        ->orderBy('sort_order')
-        ->get();
-
-    $data = $request->validate([
-        'data' => ['required', 'array'],
-    ]);
-
-    $recordData = [];
-
-$identifier = $columns->firstWhere('is_unique', true);
-
-$autoGenerateIdentifier = $workspace->identifier_type !== 'manual';
-
-    foreach ($columns as $column) {
-        $value = trim((string) ($data['data'][$column->key] ?? ''));
-
-if ($column->is_unique && $autoGenerateIdentifier) {
-    continue;
-}
-
-        if ($column->is_required && $value === '') {
-            return back()->withErrors([
-                "data.{$column->key}" => "{$column->label} is required.",
-            ]);
+            $pageItems = $pageItems->concat($block);
+            $count += $blockSize;
         }
 
-        if ($value !== '') {
-            $valid = match ($column->type) {
-                'number' => is_numeric($value),
-                'date' => strtotime($value) !== false,
-                'boolean' => in_array(strtolower($value), [
-                    'yes', 'no', '1', '0', 'true', 'false',
-                ], true),
-                default => true,
-            };
+        if ($pageItems->isNotEmpty()) {
+            $pages[] = $pageItems;
+        }
 
-            if (! $valid) {
+        $total = $sortedRecords->count();
+        $lastPage = max(count($pages), 1);
+
+        $pageItems = $pages[$currentPage - 1] ?? collect();
+
+        $recordsPaginator = new LengthAwarePaginator(
+            $pageItems->values(),
+            $lastPage * $perPage,
+            $perPage,
+            $currentPage,
+            [
+                'path' => request()->url(),
+                'query' => request()->query(),
+            ]
+        );
+
+        return Inertia::render('Workspaces/Show', [
+            'workspace' => $workspace->load('columns'),
+            'records' => $recordsPaginator,
+            'filters' => [
+                'search' => $search,
+            ],
+        ]);
+
+    }
+
+    public function store(Request $request, Workspace $workspace, UniqueIdGenerator $idGenerator): RedirectResponse
+    {
+        abort_unless(
+            (int) $workspace->user_id === (int) $request->user()->id,
+            404
+        );
+
+        $columns = $workspace->columns()
+            ->where('is_system', false)
+            ->where('type', '!=', 'file')
+            ->orderBy('sort_order')
+            ->get();
+
+        $data = $request->validate([
+            'data' => ['required', 'array'],
+        ]);
+
+        $recordData = [];
+
+        $identifier = $columns->firstWhere('is_unique', true);
+
+        $autoGenerateIdentifier = $workspace->identifier_type !== 'manual';
+
+        foreach ($columns as $column) {
+            $value = trim((string) ($data['data'][$column->key] ?? ''));
+
+            if ($column->is_unique && $autoGenerateIdentifier) {
+                continue;
+            }
+
+            if ($column->is_required && $value === '') {
                 return back()->withErrors([
-                    "data.{$column->key}" => "Invalid {$column->type} value in {$column->label}.",
+                    "data.{$column->key}" => "{$column->label} is required.",
+                ]);
+            }
+
+            if ($value !== '') {
+                $valid = match ($column->type) {
+                    'number' => is_numeric($value),
+                    'date' => strtotime($value) !== false,
+                    'boolean' => in_array(strtolower($value), [
+                        'yes', 'no', '1', '0', 'true', 'false',
+                    ], true),
+                    default => true,
+                };
+
+                if (! $valid) {
+                    return back()->withErrors([
+                        "data.{$column->key}" => "Invalid {$column->type} value in {$column->label}.",
+                    ]);
+                }
+            }
+
+            if ($column->type === 'boolean' && $value === '') {
+                $default = $column->settings['default_value'] ?? '';
+
+                if (in_array($default, ['true', 'false'], true)) {
+                    $value = $default;
+                }
+            }
+
+            $recordData[$column->key] = $value;
+        }
+
+        if ($identifier && $autoGenerateIdentifier) {
+            $recordData[$identifier->key] = $idGenerator->generate($workspace);
+        }
+
+        if ($identifier) {
+            $value = $recordData[$identifier->key] ?? '';
+
+            $duplicate = $workspace->records()
+                ->get()
+                ->contains(
+                    fn ($record) => trim((string) ($record->data[$identifier->key] ?? '')) === $value
+                );
+
+            if ($duplicate) {
+                return back()->withErrors([
+                    "data.{$identifier->key}" => 'This identifier already exists.',
                 ]);
             }
         }
 
-        if ($column->type === 'boolean' && $value === '') {
-            $default = $column->settings['default_value'] ?? '';
+        $record = $workspace->records()->create([
+            'data' => $recordData,
+        ]);
 
-            if (in_array($default, ['true', 'false'], true)) {
-                $value = $default;
+        $record->versions()->create([
+            'user_id' => $request->user()->id,
+            'version_number' => 1,
+            'data' => $recordData,
+        ]);
+
+        return back()
+            ->with('success', 'Record created successfully.')
+            ->with('created_record_id', $record->id);
+    }
+
+    public function update(Request $request, Workspace $workspace, Record $record): RedirectResponse
+    {
+        abort_unless(
+            (int) $workspace->user_id === (int) $request->user()->id,
+            404
+        );
+
+        abort_unless(
+            (int) $record->workspace_id === (int) $workspace->id,
+            404
+        );
+
+        $data = $record->data ?? [];
+
+        $columns = $workspace->columns()
+            ->where('is_system', false)
+            ->where('is_unique', false)
+            ->get();
+
+        foreach ($columns as $column) {
+            if (! $request->has($column->key)) {
+                continue;
             }
-        }
 
-        $recordData[$column->key] = $value;
-    }
+            $value = trim((string) $request->input($column->key));
 
-if ($identifier && $autoGenerateIdentifier) {
-    $recordData[$identifier->key] = $idGenerator->generate($workspace);
-}
+            if ($column->is_required && $value === '') {
 
-    if ($identifier) {
-        $value = $recordData[$identifier->key] ?? '';
-
-        $duplicate = $workspace->records()
-            ->get()
-            ->contains(
-                fn ($record) =>
-                    trim((string) ($record->data[$identifier->key] ?? '')) === $value
-            );
-
-        if ($duplicate) {
-            return back()->withErrors([
-                "data.{$identifier->key}" => 'This identifier already exists.',
-            ]);
-        }
-    }
-
-$record = $workspace->records()->create([
-    'data' => $recordData,
-]);
-
-$record->versions()->create([
-    'user_id' => $request->user()->id,
-    'version_number' => 1,
-    'data' => $recordData,
-]);
-
-return back()
-    ->with('success', 'Record created successfully.')
-    ->with('created_record_id', $record->id);
-}
-public function update(Request $request, Workspace $workspace, Record $record)
-{
-    abort_unless(
-        (int) $workspace->user_id === (int) $request->user()->id,
-        404
-    );
-
-    abort_unless(
-        (int) $record->workspace_id === (int) $workspace->id,
-        404
-    );
-
-    $data = $record->data ?? [];
-
-    $columns = $workspace->columns()
-        ->where('is_system', false)
-        ->where('is_unique', false)
-        ->get();
-
-    foreach ($columns as $column) {
-        if (!$request->has($column->key)) {
-            continue;
-        }
-
-        $value = trim((string) $request->input($column->key));
-
-if ($column->is_required && $value === '') {
-
-            return back()->withErrors([
-                $column->key => "{$column->label} is required.",
-            ]);
-        }
-
-        if ($value !== '') {
-            $valid = match ($column->type) {
-                'number' => is_numeric($value),
-                'date' => strtotime($value) !== false,
-                'boolean' => in_array(strtolower($value), [
-                    'yes', 'no', '1', '0', 'true', 'false',
-                ], true),
-                default => true,
-            };
-
-            if (!$valid) {
                 return back()->withErrors([
-                    $column->key => "Invalid {$column->type} value in {$column->label}.",
+                    $column->key => "{$column->label} is required.",
                 ]);
             }
+
+            if ($value !== '') {
+                $valid = match ($column->type) {
+                    'number' => is_numeric($value),
+                    'date' => strtotime($value) !== false,
+                    'boolean' => in_array(strtolower($value), [
+                        'yes', 'no', '1', '0', 'true', 'false',
+                    ], true),
+                    default => true,
+                };
+
+                if (! $valid) {
+                    return back()->withErrors([
+                        $column->key => "Invalid {$column->type} value in {$column->label}.",
+                    ]);
+                }
+            }
+
+            $data[$column->key] = $value;
         }
 
-$data[$column->key] = $value;
+        if ($data != ($record->data ?? [])) {
+            $record->update(['data' => $data]);
+
+            $record->versions()->create([
+                'user_id' => $request->user()->id,
+                'version_number' => $record->versions()->max('version_number') + 1,
+                'data' => $data,
+            ]);
+        }
+
+        return back();
     }
 
-if ($data != ($record->data ?? [])) {
-    $record->update(['data' => $data]);
+    public function destroy(Request $request, Workspace $workspace, Record $record): RedirectResponse
+    {
+        abort_unless(
+            (int) $workspace->user_id === (int) $request->user()->id,
+            404
+        );
 
-    $record->versions()->create([
-        'user_id' => $request->user()->id,
-        'version_number' => $record->versions()->max('version_number') + 1,
-        'data' => $data,
-    ]);
-}
+        abort_unless(
+            (int) $record->workspace_id === (int) $workspace->id,
+            404
+        );
 
-    return back();
-}
-public function destroy(Request $request, Workspace $workspace, Record $record)
-{
-    abort_unless(
-        (int) $workspace->user_id === (int) $request->user()->id,
-        404
-    );
+        $record->delete();
 
-    abort_unless(
-        (int) $record->workspace_id === (int) $workspace->id,
-        404
-    );
+        return back();
+    }
 
-    $record->delete();
-
-    return back();
-}
     public function template(Request $request, Workspace $workspace): Response
     {
         abort_unless(
@@ -370,7 +378,7 @@ public function destroy(Request $request, Workspace $workspace, Record $record)
 
         $headers = $columns->pluck('label')->all();
 
-        $csv = fopen('php://temp', 'r+');
+        $csv = $this->openTempStream();
 
         fputcsv($csv, $headers);
 
@@ -380,412 +388,450 @@ public function destroy(Request $request, Workspace $workspace, Record $record)
 
         return response($content, 200, [
             'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="' .
-                str()->slug($workspace->name) . '-template.csv"',
+            'Content-Disposition' => 'attachment; filename="'.
+                str()->slug($workspace->name).'-template.csv"',
         ]);
     }
 
-public function checkDuplicates(Request $request, Workspace $workspace)
-{
-    abort_unless(
-        (int) $workspace->user_id === (int) $request->user()->id,
-        404
-    );
+    public function checkDuplicates(Request $request, Workspace $workspace): JsonResponse
+    {
+        abort_unless(
+            (int) $workspace->user_id === (int) $request->user()->id,
+            404
+        );
 
-    $data = $request->validate([
-        'values' => ['required', 'array'],
-        'values.*' => ['nullable', 'string', 'max:255'],
-    ]);
+        $data = $request->validate([
+            'values' => ['required', 'array'],
+            'values.*' => ['nullable', 'string', 'max:255'],
+        ]);
 
-    $identifier = $workspace->columns()
-        ->where('is_unique', true)
-        ->first();
+        $identifier = $workspace->columns()
+            ->where('is_unique', true)
+            ->first();
 
-    if (!$identifier) {
-        return response()->json(['existing' => []]);
-    }
+        if (! $identifier) {
+            return response()->json(['existing' => []]);
+        }
 
-    $values = collect($data['values'])
-        ->filter(fn ($value) => filled($value))
-        ->unique()
-        ->values();
+        /** @var array{values: array<int, string|null>} $validatedValues */
+        $validatedValues = $data['values'];
 
-    $existing = $workspace->records()
-        ->get()
-        ->filter(function ($record) use ($identifier, $values) {
-            $recordValue = trim((string) ($record->data[$identifier->key] ?? ''));
+        $values = collect($validatedValues)
+            ->filter(fn ($value) => filled($value))
+            ->unique()
+            ->values();
 
-            return $values->contains($recordValue);
-        })
-        ->map(fn ($record) => $record->data[$identifier->key] ?? '')
-        ->values();
+        $existing = $workspace->records()
+            ->get()
+            ->filter(function ($record) use ($identifier, $values) {
+                $recordValue = trim((string) ($record->data[$identifier->key] ?? ''));
 
-    return response()->json([
-        'existing' => $existing,
-    ]);
-}
-public function export(Request $request, Workspace $workspace)
-{
-    abort_unless(
-        (int) $workspace->user_id === (int) $request->user()->id,
-        404
-    );
+                return $values->contains($recordValue);
+            })
+            ->map(fn ($record) => $record->data[$identifier->key] ?? '')
+            ->values();
 
-    $columns = $workspace->columns()
-        ->where('is_system', false)
-        ->orderBy('sort_order')
-        ->get();
-
-    $records = $workspace->records()->get();
-
-    $file = fopen('php://temp', 'r+');
-
-    fputcsv($file, $columns->pluck('label')->all());
-
-    foreach ($records as $record) {
-        $row = [];
-
-foreach ($columns as $column) {
-    $row[] = $record->data[$column->key] ?? '';
-}
-
-        fputcsv($file, $row);
-    }
-
-    rewind($file);
-    $content = stream_get_contents($file);
-    fclose($file);
-
-    return response($content, 200, [
-        'Content-Type' => 'text/csv; charset=UTF-8',
-        'Content-Disposition' => 'attachment; filename="' .
-            str()->slug($workspace->name) . '-export.csv"',
-    ]);
-}
-public function import(Request $request, Workspace $workspace)
-{
-    abort_unless(
-        (int) $workspace->user_id === (int) $request->user()->id,
-        404
-    );
-
-    $request->validate([
-        'file' => ['required', 'file', 'mimes:csv,txt', 'max:10240'],
-        'mode' => ['required', 'in:skip,update'],
-    ]);
-
-    $columns = $workspace->columns()
-        ->where('is_system', false)
-        ->orderBy('sort_order')
-        ->get();
-
-$contents = file_get_contents($request->file('file')->getRealPath());
-
-$contents = mb_convert_encoding($contents, 'UTF-8', 'Windows-1252');
-
-$file = fopen('php://temp', 'r+');
-fwrite($file, $contents);
-rewind($file);
-
-$headers = fgetcsv($file);
-
-if (isset($headers[0])) {
-    $headers[0] = preg_replace('/^\xEF\xBB\xBF/', '', $headers[0]);
-}
-
-    if (!$headers) {
-        fclose($file);
-        return back()->withErrors(['file' => 'The CSV file is empty.']);
-    }
-
-    $headers[0] = preg_replace('/^\xEF\xBB\xBF/', '', $headers[0]);
-
-    if ($headers !== $columns->pluck('label')->all()) {
-        fclose($file);
-        return back()->withErrors([
-            'file' => 'CSV headers do not match the current workspace template.',
+        return response()->json([
+            'existing' => $existing,
         ]);
     }
 
-    $identifier = $columns->firstWhere('is_unique', true);
+    public function export(Request $request, Workspace $workspace): Response
+    {
+        abort_unless(
+            (int) $workspace->user_id === (int) $request->user()->id,
+            404
+        );
 
-    $existingRecords = [];
+        $columns = $workspace->columns()
+            ->where('is_system', false)
+            ->orderBy('sort_order')
+            ->get();
 
-    if ($identifier) {
-        foreach ($workspace->records()->get() as $record) {
-            $data = $record->data ?? [];
-            $value = trim((string) ($data[$identifier->key] ?? ''));
+        $records = $workspace->records()->get();
 
-            if ($value !== '') {
-                $existingRecords[$value] = $record;
+        $file = $this->openTempStream();
+
+        fputcsv($file, $columns->pluck('label')->all());
+
+        foreach ($records as $record) {
+            $row = [];
+
+            foreach ($columns as $column) {
+                $row[] = $record->data[$column->key] ?? '';
             }
+
+            fputcsv($file, $row);
         }
+
+        rewind($file);
+        $content = stream_get_contents($file);
+        fclose($file);
+
+        return response($content, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="'.
+                str()->slug($workspace->name).'-export.csv"',
+        ]);
     }
 
-    $seen = [];
-    $newRecords = [];
-    $updates = [];
-    $updated = 0;
-    $skipped = 0;
-    $rowNumber = 1;
+    public function import(Request $request, Workspace $workspace): RedirectResponse
+    {
+        abort_unless(
+            (int) $workspace->user_id === (int) $request->user()->id,
+            404
+        );
 
-    while (($row = fgetcsv($file)) !== false) {
-        $rowNumber++;
-$assignedIndex = $columns->search(
-    fn ($column) => $column->key === 'assigned_to'
-);
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:csv,txt', 'max:10240'],
+            'mode' => ['required', 'in:skip,update'],
+        ]);
 
-if ($assignedIndex !== false) {
-    logger()->debug('CSV assigned_to diagnostic', [
-        'value' => $row[$assignedIndex] ?? null,
-        'hex' => isset($row[$assignedIndex])
-            ? bin2hex($row[$assignedIndex])
-            : null,
-    ]);
-}
-        if (count($row) === 1 && trim((string) $row[0]) === '') {
-            continue;
+        $columns = $workspace->columns()
+            ->where('is_system', false)
+            ->orderBy('sort_order')
+            ->get();
+
+        $uploadedFile = $request->file('file');
+        $realPath = $uploadedFile->getRealPath();
+
+        if ($realPath === false) {
+            return back()->withErrors(['file' => 'Unable to read the uploaded CSV file.']);
         }
 
-        if (count($row) !== $columns->count()) {
+        $contents = file_get_contents($realPath);
+
+        if ($contents === false) {
+            return back()->withErrors(['file' => 'Unable to read the uploaded CSV file.']);
+        }
+
+        $contents = mb_convert_encoding($contents, 'UTF-8', 'Windows-1252');
+
+        $file = $this->openTempStream();
+        fwrite($file, $contents);
+        rewind($file);
+
+        $headers = fgetcsv($file);
+
+        if (isset($headers[0])) {
+            $headers[0] = preg_replace('/^\xEF\xBB\xBF/', '', $headers[0]);
+        }
+
+        if (! $headers) {
             fclose($file);
+
+            return back()->withErrors(['file' => 'The CSV file is empty.']);
+        }
+
+        $headers[0] = preg_replace('/^\xEF\xBB\xBF/', '', $headers[0]);
+
+        if ($headers !== $columns->pluck('label')->all()) {
+            fclose($file);
+
             return back()->withErrors([
-                'file' => "CSV row {$rowNumber} has an incorrect number of values.",
+                'file' => 'CSV headers do not match the current workspace template.',
             ]);
         }
 
-        $data = [];
+        $identifier = $columns->firstWhere('is_unique', true);
 
-        foreach ($columns as $index => $column) {
-            $value = trim((string) ($row[$index] ?? ''));
+        $existingRecords = [];
 
-$hasBooleanDefault = $column->type === 'boolean'
-    && in_array($column->settings['default_value'] ?? '', ['true', 'false'], true);
+        if ($identifier) {
+            foreach ($workspace->records()->get() as $record) {
+                $data = $record->data ?? [];
+                $value = trim((string) ($data[$identifier->key] ?? ''));
 
-if ($column->is_required && $value === '' && ! $hasBooleanDefault) {
+                if ($value !== '') {
+                    $existingRecords[$value] = $record;
+                }
+            }
+        }
+
+        $seen = [];
+        $newRecords = [];
+        $updates = [];
+        $updated = 0;
+        $skipped = 0;
+        $rowNumber = 1;
+
+        while (($row = fgetcsv($file)) !== false) {
+            $rowNumber++;
+            $assignedIndex = $columns->search(
+                fn ($column) => $column->key === 'assigned_to'
+            );
+
+            if ($assignedIndex !== false) {
+                logger()->debug('CSV assigned_to diagnostic', [
+                    'value' => $row[$assignedIndex] ?? null,
+                    'hex' => isset($row[$assignedIndex])
+                        ? bin2hex($row[$assignedIndex])
+                        : null,
+                ]);
+            }
+            if (count($row) === 1 && trim((string) $row[0]) === '') {
+                continue;
+            }
+
+            if (count($row) !== $columns->count()) {
                 fclose($file);
+
                 return back()->withErrors([
-                    'file' => "Row {$rowNumber}: {$column->label} is required.",
+                    'file' => "CSV row {$rowNumber} has an incorrect number of values.",
                 ]);
             }
 
-            if ($value !== '') {
-                $valid = match ($column->type) {
-                    'number' => is_numeric($value),
-                    'date' => strtotime($value) !== false,
-                    'boolean' => in_array(strtolower($value), [
-                        'yes', 'no', '1', '0', 'true', 'false',
-                    ], true),
-                    default => true,
-                };
+            $data = [];
 
-                if (!$valid) {
+            foreach ($columns as $index => $column) {
+                $value = trim((string) ($row[$index] ?? ''));
+
+                $hasBooleanDefault = $column->type === 'boolean'
+                    && in_array($column->settings['default_value'] ?? '', ['true', 'false'], true);
+
+                if ($column->is_required && $value === '' && ! $hasBooleanDefault) {
                     fclose($file);
+
                     return back()->withErrors([
-                        'file' => "Row {$rowNumber}: Invalid {$column->type} value in {$column->label}.",
+                        'file' => "Row {$rowNumber}: {$column->label} is required.",
                     ]);
                 }
-            }
 
-            $data[$column->key] = $value;
-        }
+                if ($value !== '') {
+                    $valid = match ($column->type) {
+                        'number' => is_numeric($value),
+                        'date' => strtotime($value) !== false,
+                        'boolean' => in_array(strtolower($value), [
+                            'yes', 'no', '1', '0', 'true', 'false',
+                        ], true),
+                        default => true,
+                    };
 
-        if ($identifier) {
-            $value = trim((string) ($data[$identifier->key] ?? ''));
+                    if (! $valid) {
+                        fclose($file);
 
-            if ($value !== '') {
-                if (isset($seen[$value])) {
-                    $skipped++;
-                    continue;
+                        return back()->withErrors([
+                            'file' => "Row {$rowNumber}: Invalid {$column->type} value in {$column->label}.",
+                        ]);
+                    }
                 }
 
-                $seen[$value] = true;
+                $data[$column->key] = $value;
+            }
 
-                if (isset($existingRecords[$value])) {
-                    if ($request->input('mode') === 'skip') {
+            if ($identifier) {
+                $value = trim((string) ($data[$identifier->key] ?? ''));
+
+                if ($value !== '') {
+                    if (isset($seen[$value])) {
                         $skipped++;
+
                         continue;
                     }
 
-                    $record = $existingRecords[$value];
-                    $existingData = $record->data ?? [];
+                    $seen[$value] = true;
 
-foreach ($data as $key => $newValue) {
-    if ($newValue !== '') {
-        $existingData[$key] = $newValue;
-    }
-}
+                    if (isset($existingRecords[$value])) {
+                        if ($request->input('mode') === 'skip') {
+                            $skipped++;
 
-if ($existingData != ($record->data ?? [])) {
-    $updates[] = [
-        'id' => $record->id,
-        'data' => $existingData,
-    ];
+                            continue;
+                        }
 
-    $updated++;
-}
+                        $record = $existingRecords[$value];
+                        $existingData = $record->data ?? [];
 
-                    continue;
+                        foreach ($data as $key => $newValue) {
+                            if ($newValue !== '') {
+                                $existingData[$key] = $newValue;
+                            }
+                        }
+
+                        if ($existingData != ($record->data ?? [])) {
+                            $updates[] = [
+                                'id' => $record->id,
+                                'data' => $existingData,
+                            ];
+
+                            $updated++;
+                        }
+
+                        continue;
+                    }
                 }
             }
+
+            foreach ($columns as $column) {
+                if ($column->type === 'boolean' && ($data[$column->key] ?? '') === '') {
+                    $defaultValue = $column->settings['default_value'] ?? '';
+
+                    if (in_array($defaultValue, ['true', 'false'], true)) {
+                        $data[$column->key] = $defaultValue;
+                    }
+                }
+            }
+
+            $newRecords[] = [
+                'data' => $data,
+            ];
+
         }
 
-foreach ($columns as $column) {
-    if ($column->type === 'boolean' && ($data[$column->key] ?? '') === '') {
-        $defaultValue = $column->settings['default_value'] ?? '';
+        fclose($file);
 
-        if (in_array($defaultValue, ['true', 'false'], true)) {
-            $data[$column->key] = $defaultValue;
+        // Save everything only after the entire CSV is validated.
+        DB::transaction(function () use ($workspace, $request, $newRecords, $updates) {
+            foreach ($updates as $update) {
+                $record = $workspace->records()->findOrFail($update['id']);
+
+                $record->update([
+                    'data' => $update['data'],
+                ]);
+
+                $record->versions()->create([
+                    'user_id' => $request->user()->id,
+                    'version_number' => $record->versions()->max('version_number') + 1,
+                    'data' => $update['data'],
+                ]);
+            }
+
+            foreach ($newRecords as $newRecord) {
+                $record = $workspace->records()->create([
+                    'data' => $newRecord['data'],
+                ]);
+
+                $record->versions()->create([
+                    'user_id' => $request->user()->id,
+                    'version_number' => 1,
+                    'data' => $record->data,
+                ]);
+            }
+        });
+
+        return back()->with(
+            'success',
+            count($newRecords)." imported, {$updated} updated, {$skipped} skipped."
+        );
+    }
+
+    public function history(
+        Request $request,
+        Workspace $workspace,
+        Record $record
+    ): JsonResponse {
+        abort_unless(
+            (int) $workspace->user_id === (int) $request->user()->id,
+            404
+        );
+
+        abort_unless(
+            (int) $record->workspace_id === (int) $workspace->id,
+            404
+        );
+
+        return response()->json(
+            $record->versions()
+                ->with('user:id,name')
+                ->get()
+                ->map(fn ($version) => [
+                    'id' => $version->id,
+                    'version_number' => $version->version_number,
+                    'data' => $version->data,
+                    'user' => $version->user->name ?? 'Deleted user',
+                    'created_at' => $version->created_at,
+                ])
+        );
+    }
+
+    public function qr(
+        Request $request,
+        Workspace $workspace,
+        Record $record,
+        QrCodeService $qrCodeService
+    ): Response {
+        abort_unless(
+            (int) $workspace->user_id === (int) $request->user()->id,
+            404
+        );
+
+        abort_unless($workspace->qr_enabled, 404);
+
+        abort_unless(
+            (int) $record->workspace_id === (int) $workspace->id,
+            404
+        );
+
+        return response(
+            $qrCodeService->generate($record->qr_token),
+            200,
+            ['Content-Type' => 'image/svg+xml']
+        );
+    }
+
+    public function scanQr(
+        Request $request,
+        Workspace $workspace,
+        Record $record
+    ): JsonResponse {
+        abort_unless(
+            (int) $workspace->user_id === (int) $request->user()->id,
+            404
+        );
+
+        abort_unless($workspace->qr_enabled, 404);
+
+        abort_unless(
+            (int) $record->workspace_id === (int) $workspace->id,
+            404
+        );
+
+        $validated = $request->validate([
+            'token' => ['required', 'uuid'],
+        ]);
+
+        // Verify the scanned QR token.
+        if (! hash_equals(
+            (string) $record->qr_token,
+            $validated['token']
+        )) {
+            return response()->json([
+                'verified' => false,
+                'message' => 'QR code does not match this record.',
+            ]);
         }
-    }
-}
 
-        $newRecords[] = [
-            'workspace_id' => $workspace->id,
-            'data' => json_encode($data),
-            'created_at' => now(),
-            'updated_at' => now(),
-        ];
-    }
+        // Execute all configured success actions atomically.
+        $actions = $workspace->qr_settings['success_actions'] ?? [];
 
-    fclose($file);
+        DB::transaction(function () use (
+            $workspace,
+            $record,
+            $actions
+        ) {
+            $engine = app(ActionEngine::class);
 
-    // Save everything only after the entire CSV is validated.
-DB::transaction(function () use ($workspace, $request, $newRecords, $updates) {
-    foreach ($updates as $update) {
-        $record = $workspace->records()->findOrFail($update['id']);
+            foreach ($actions as $action) {
+                $engine->execute($workspace, $record, $action);
+            }
+        });
 
-        $record->update([
-            'data' => $update['data'],
-        ]);
-
-        $record->versions()->create([
-            'user_id' => $request->user()->id,
-            'version_number' => $record->versions()->max('version_number') + 1,
-            'data' => $update['data'],
-        ]);
-    }
-
-    foreach ($newRecords as $newRecord) {
-        $record = $workspace->records()->create([
-            'data' => json_decode($newRecord['data'], true),
-        ]);
-
-        $record->versions()->create([
-            'user_id' => $request->user()->id,
-            'version_number' => 1,
-            'data' => $record->data,
-        ]);
-    }
-});
-
-    return back()->with(
-        'success',
-        count($newRecords) . " imported, {$updated} updated, {$skipped} skipped."
-    );
-}
-public function history(
-    Request $request,
-    Workspace $workspace,
-    Record $record
-) {
-    abort_unless(
-        (int) $workspace->user_id === (int) $request->user()->id,
-        404
-    );
-
-    abort_unless(
-        (int) $record->workspace_id === (int) $workspace->id,
-        404
-    );
-
-    return response()->json(
-        $record->versions()
-            ->with('user:id,name')
-            ->get()
-            ->map(fn ($version) => [
-                'id' => $version->id,
-                'version_number' => $version->version_number,
-                'data' => $version->data,
-                'user' => $version->user?->name ?? 'Deleted user',
-                'created_at' => $version->created_at,
-            ])
-    );
-}
-public function qr(
-    Request $request,
-    Workspace $workspace,
-    Record $record,
-    QrCodeService $qrCodeService
-): Response {
-    abort_unless(
-        (int) $workspace->user_id === (int) $request->user()->id,
-        404
-    );
-
-    abort_unless($workspace->qr_enabled, 404);
-
-    abort_unless(
-        (int) $record->workspace_id === (int) $workspace->id,
-        404
-    );
-
-    return response(
-        $qrCodeService->generate($record->qr_token),
-        200,
-        ['Content-Type' => 'image/svg+xml']
-    );
-}
-public function scanQr(
-    Request $request,
-    Workspace $workspace,
-    Record $record
-): \Illuminate\Http\JsonResponse {
-    abort_unless(
-        (int) $workspace->user_id === (int) $request->user()->id,
-        404
-    );
-
-    abort_unless($workspace->qr_enabled, 404);
-
-    abort_unless(
-        (int) $record->workspace_id === (int) $workspace->id,
-        404
-    );
-
-    $validated = $request->validate([
-        'token' => ['required', 'uuid'],
-    ]);
-
-    // Verify the scanned QR token.
-    if (! hash_equals(
-        (string) $record->qr_token,
-        $validated['token']
-    )) {
         return response()->json([
-            'verified' => false,
-            'message' => 'QR code does not match this record.',
+            'verified' => true,
+            'message' => 'Verification successful.',
         ]);
     }
 
-    // Execute all configured success actions atomically.
-    $actions = $workspace->qr_settings['success_actions'] ?? [];
+    /**
+     * @return resource
+     */
+    private function openTempStream()
+    {
+        $stream = fopen('php://temp', 'r+');
 
-    \Illuminate\Support\Facades\DB::transaction(function () use (
-        $workspace,
-        $record,
-        $actions
-    ) {
-        $engine = app(\App\Services\Actions\ActionEngine::class);
-
-        foreach ($actions as $action) {
-            $engine->execute($workspace, $record, $action);
+        if ($stream === false) {
+            throw new \RuntimeException('Unable to open temporary CSV stream.');
         }
-    });
 
-    return response()->json([
-        'verified' => true,
-        'message' => 'Verification successful.',
-    ]);
-}
+        return $stream;
+    }
 }

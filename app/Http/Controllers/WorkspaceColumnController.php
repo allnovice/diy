@@ -15,32 +15,32 @@ class WorkspaceColumnController extends Controller
     {
         $this->authorizeWorkspace($request, $workspace);
 
-$data = $request->validate([
-    'label' => ['required', 'string', 'max:100'],
-    'type' => ['required', Rule::in(['text', 'number', 'date', 'boolean', 'file'])],
+        $data = $request->validate([
+            'label' => ['required', 'string', 'max:100'],
+            'type' => ['required', Rule::in(['text', 'number', 'date', 'boolean', 'file'])],
 
-    'settings' => ['sometimes', 'array'],
+            'settings' => ['sometimes', 'array'],
 
-'settings.accepted_types' => [
-    'required_if:type,file',
-    'array',
-    'min:1',
-],
-'settings.accepted_types.*' => [
-    'required',
-    Rule::in(['pdf', 'jpg', 'jpeg', 'png']),
-],
-'settings.max_size' => [
-    'required_if:type,file',
-    'integer',
-    'min:1',
-    'max:50',
-],
+            'settings.accepted_types' => [
+                'required_if:type,file',
+                'array',
+                'min:1',
+            ],
+            'settings.accepted_types.*' => [
+                'required',
+                Rule::in(['pdf', 'jpg', 'jpeg', 'png']),
+            ],
+            'settings.max_size' => [
+                'required_if:type,file',
+                'integer',
+                'min:1',
+                'max:50',
+            ],
 
-    'settings.true_label' => ['required_if:type,boolean', 'nullable', 'string', 'max:50'],
-    'settings.false_label' => ['required_if:type,boolean', 'nullable', 'string', 'max:50'],
-    'settings.default_value' => ['nullable', Rule::in(['', 'true', 'false'])],
-]);
+            'settings.true_label' => ['required_if:type,boolean', 'nullable', 'string', 'max:50'],
+            'settings.false_label' => ['required_if:type,boolean', 'nullable', 'string', 'max:50'],
+            'settings.default_value' => ['nullable', Rule::in(['', 'true', 'false'])],
+        ]);
 
         $key = str()->slug($data['label'], '_');
 
@@ -50,21 +50,21 @@ $data = $request->validate([
             ]);
         }
 
-$workspace->columns()->create([
-    'key' => $key,
-    'label' => $data['label'],
-    'type' => $data['type'],
-'settings' => match ($data['type']) {
-    'boolean' => $data['settings'] ?? [
-        'true_label' => 'Yes',
-        'false_label' => 'No',
-        'default_value' => '',
-    ],
-    'file' => $data['settings'],
-    default => null,
-},
-    'sort_order' => ($workspace->columns()->max('sort_order') ?? -1) + 1,
-]);
+        $workspace->columns()->create([
+            'key' => $key,
+            'label' => $data['label'],
+            'type' => $data['type'],
+            'settings' => match ($data['type']) {
+                'boolean' => $data['settings'] ?? [
+                    'true_label' => 'Yes',
+                    'false_label' => 'No',
+                    'default_value' => '',
+                ],
+                'file' => $data['settings'],
+                default => null,
+            },
+            'sort_order' => ($workspace->columns()->max('sort_order') ?? -1) + 1,
+        ]);
 
         return back();
     }
@@ -73,76 +73,76 @@ $workspace->columns()->create([
     {
         $this->authorizeColumn($request, $workspaceColumn);
 
-if ($workspaceColumn->is_unique && $request->has('is_required')) {
-    if (! $request->boolean('is_required')) {
-        return back()->withErrors([
-            'column' => 'The unique identifier must always be required.',
+        if ($workspaceColumn->is_unique && $request->has('is_required')) {
+            if (! $request->boolean('is_required')) {
+                return back()->withErrors([
+                    'column' => 'The unique identifier must always be required.',
+                ]);
+            }
+        }
+
+        if ($workspaceColumn->is_system && $request->boolean('is_required')) {
+            return back()->withErrors([
+                'column' => 'System columns cannot be required.',
+            ]);
+        }
+
+        if ($workspaceColumn->is_system && $request->has('label')) {
+            return back()->withErrors([
+                'column' => 'System columns cannot be renamed.',
+            ]);
+        }
+        if (
+            $request->has('settings')
+            && ! in_array($workspaceColumn->type, ['text', 'number', 'date', 'boolean', 'file'], true)
+        ) {
+            return back()->withErrors([
+                'column' => 'Settings are not available for this column type.',
+            ]);
+        }
+
+        $data = $request->validate([
+            'label' => ['sometimes', 'required', 'string', 'max:100'],
+            'is_visible' => ['sometimes', 'boolean'],
+            'is_required' => ['sometimes', 'boolean'],
+
+            'settings' => ['sometimes', 'array'],
+            'settings.accepted_types' => ['sometimes', 'array', 'min:1'],
+            'settings.accepted_types.*' => [
+                'required',
+                Rule::in(['pdf', 'jpg', 'jpeg', 'png']),
+            ],
+            'settings.max_size' => [
+                'sometimes',
+                'integer',
+                'min:1',
+                'max:50',
+            ],
+            'settings.format' => ['sometimes', Rule::in(['number', 'currency'])],
+            'settings.currency' => [
+                'sometimes',
+                Rule::in(['PHP', 'USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'SGD']),
+            ],
+            'settings.decimals' => ['sometimes', 'integer', 'between:0,4'],
+            'settings.thousands_separator' => ['sometimes', 'boolean'],
+            'settings.true_label' => ['sometimes', 'string', 'max:50'],
+            'settings.false_label' => ['sometimes', 'string', 'max:50'],
+            'settings.default_value' => ['sometimes', 'nullable', Rule::in(['', 'true', 'false'])],
+            'settings.alignment' => ['sometimes', Rule::in(['left', 'center', 'right'])],
+            'settings.header_alignment' => ['sometimes', Rule::in(['left', 'center', 'right'])],
+            'settings.date_format' => [
+                'sometimes',
+                Rule::in([
+                    'MM-DD-YYYY',
+                    'YYYY-MM-DD',
+                    'MM/DD/YYYY',
+                    'DD/MM/YYYY',
+                    'MMM D, YYYY',
+                    'MMMM D, YYYY',
+                    'D MMMM YYYY',
+                ]),
+            ],
         ]);
-    }
-}
-
-if ($workspaceColumn->is_system && $request->boolean('is_required')) {
-    return back()->withErrors([
-        'column' => 'System columns cannot be required.',
-    ]);
-}
-
-if ($workspaceColumn->is_system && $request->has('label')) {
-    return back()->withErrors([
-        'column' => 'System columns cannot be renamed.',
-    ]);
-}
-if (
-    $request->has('settings')
-    && ! in_array($workspaceColumn->type, ['text', 'number', 'date', 'boolean', 'file'], true)
-) {
-    return back()->withErrors([
-        'column' => 'Settings are not available for this column type.',
-    ]);
-}
-
-$data = $request->validate([
-    'label' => ['sometimes', 'required', 'string', 'max:100'],
-    'is_visible' => ['sometimes', 'boolean'],
-    'is_required' => ['sometimes', 'boolean'],
-
-    'settings' => ['sometimes', 'array'],
-'settings.accepted_types' => ['sometimes', 'array', 'min:1'],
-'settings.accepted_types.*' => [
-    'required',
-    Rule::in(['pdf', 'jpg', 'jpeg', 'png']),
-],
-'settings.max_size' => [
-    'sometimes',
-    'integer',
-    'min:1',
-    'max:50',
-],
-    'settings.format' => ['sometimes', Rule::in(['number', 'currency'])],
-    'settings.currency' => [
-        'sometimes',
-        Rule::in(['PHP', 'USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'SGD']),
-    ],
-    'settings.decimals' => ['sometimes', 'integer', 'between:0,4'],
-    'settings.thousands_separator' => ['sometimes', 'boolean'],
-    'settings.true_label' => ['sometimes', 'string', 'max:50'],
-    'settings.false_label' => ['sometimes', 'string', 'max:50'],
-    'settings.default_value' => ['sometimes', 'nullable', Rule::in(['', 'true', 'false'])],
-    'settings.alignment' => ['sometimes', Rule::in(['left', 'center', 'right'])],
-    'settings.header_alignment' => ['sometimes', Rule::in(['left', 'center', 'right'])],
-    'settings.date_format' => [
-    'sometimes',
-    Rule::in([
-        'MM-DD-YYYY',
-        'YYYY-MM-DD',
-        'MM/DD/YYYY',
-        'DD/MM/YYYY',
-        'MMM D, YYYY',
-        'MMMM D, YYYY',
-        'D MMMM YYYY',
-    ]),
-],
-]);
 
         $workspaceColumn->update($data);
 
@@ -153,11 +153,11 @@ $data = $request->validate([
     {
         $this->authorizeColumn($request, $workspaceColumn);
 
-if ($workspaceColumn->is_system) {
-    return back()->withErrors([
-        'column' => 'System columns cannot be deleted.',
-    ]);
-}
+        if ($workspaceColumn->is_system) {
+            return back()->withErrors([
+                'column' => 'System columns cannot be deleted.',
+            ]);
+        }
 
         if ($workspaceColumn->is_unique) {
             return back()->withErrors([

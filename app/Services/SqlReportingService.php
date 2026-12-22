@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use PDO;
@@ -10,9 +11,12 @@ use PHPSQLParser\PHPSQLParser;
 class SqlReportingService
 {
     private const MAX_ROWS_PER_TABLE = 5000;
+
     private const MAX_TOTAL_ROWS = 20000;
+
     private const MAX_RESULT_ROWS = 500;
 
+    /** @var list<string> */
     private array $allowedTables = [
         'workspaces',
         'records',
@@ -22,6 +26,13 @@ class SqlReportingService
         'record_versions',
     ];
 
+    /**
+     * @return array{
+     *     columns: list<int|string>,
+     *     rows: list<array<string, mixed>>,
+     *     row_count: int
+     * }
+     */
     public function execute(int $userId, string $sql): array
     {
         $sql = trim($sql);
@@ -92,7 +103,7 @@ class SqlReportingService
             $parser = new PHPSQLParser($sql, true);
             $parsed = $parser->parsed;
         } catch (\Throwable $e) {
-            $this->reject('Invalid SQL syntax: ' . $e->getMessage());
+            $this->reject('Invalid SQL syntax: '.$e->getMessage());
         }
 
         if (! isset($parsed['SELECT'])) {
@@ -111,7 +122,10 @@ class SqlReportingService
         ];
 
         foreach (array_keys($parsed) as $clause) {
-            if (! in_array(strtoupper($clause), $allowedClauses, true)) {
+            if (
+                ! is_string($clause)
+                || ! in_array(strtoupper($clause), $allowedClauses, true)
+            ) {
                 $this->reject(
                     "SQL clause {$clause} is not currently supported."
                 );
@@ -121,6 +135,9 @@ class SqlReportingService
         $this->validateTableReferences($parsed);
     }
 
+    /**
+     * @param  array<string, mixed>  $node
+     */
     private function validateTableReferences(array $node): void
     {
         foreach ($node as $key => $value) {
@@ -288,6 +305,9 @@ class SqlReportingService
         }
     }
 
+    /**
+     * @param  iterable<mixed>  $rows
+     */
     private function createTable(
         PDO $pdo,
         string $table,
@@ -325,44 +345,44 @@ class SqlReportingService
 
         $columns = $schemas[$table];
 
-$integerColumns = [
-    'id',
-    'user_id',
-    'workspace_id',
-    'group_id',
-    'workspace_column_id',
-    'record_id',
-    'qr_enabled',
-    'is_unique',
-    'is_required',
-    'is_visible',
-    'is_system',
-    'sort_order',
-    'size',
-    'version_number',
-];
+        $integerColumns = [
+            'id',
+            'user_id',
+            'workspace_id',
+            'group_id',
+            'workspace_column_id',
+            'record_id',
+            'qr_enabled',
+            'is_unique',
+            'is_required',
+            'is_visible',
+            'is_system',
+            'sort_order',
+            'size',
+            'version_number',
+        ];
 
-// Keep quoted column names for the INSERT statement below.
-$quoted = array_map(
-    fn ($column) => '"' . $column . '"',
-    $columns
-);
+        // Keep quoted column names for the INSERT statement below.
+        $quoted = array_map(
+            fn ($column) => '"'.$column.'"',
+            $columns
+        );
 
-$definitions = array_map(
-    function ($column) use ($integerColumns) {
-        $type = in_array($column, $integerColumns, true)
-            ? 'INTEGER'
-            : 'TEXT';
+        $definitions = array_map(
+            function ($column) use ($integerColumns) {
+                $type = in_array($column, $integerColumns, true)
+                    ? 'INTEGER'
+                    : 'TEXT';
 
-        return '"' . $column . '" ' . $type;
-    },
-    $columns
-);
+                return '"'.$column.'" '.$type;
+            },
+            $columns
+        );
 
-$pdo->exec(
-    'CREATE TABLE "' . $table . '" (' .
-    implode(', ', $definitions) . ')'
-);
+        $pdo->exec(
+            'CREATE TABLE "'.$table.'" ('.
+            implode(', ', $definitions).')'
+        );
 
         if ($rows->isEmpty()) {
             return;
@@ -374,9 +394,9 @@ $pdo->exec(
         );
 
         $insert = $pdo->prepare(
-            'INSERT INTO "' . $table . '" (' .
-            implode(', ', $quoted) .
-            ') VALUES (' . $placeholders . ')'
+            'INSERT INTO "'.$table.'" ('.
+            implode(', ', $quoted).
+            ') VALUES ('.$placeholders.')'
         );
 
         foreach ($rows as $row) {
@@ -398,6 +418,9 @@ $pdo->exec(
         }
     }
 
+    /**
+     * @param  Collection<int, mixed>  $rows
+     */
     private function checkLimit($rows, string $table): void
     {
         if ($rows->count() > self::MAX_ROWS_PER_TABLE) {

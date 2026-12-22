@@ -11,9 +11,9 @@ return new class extends Migration
      */
     public function up(): void
     {
-Schema::table('workspace_dashboard_widgets', function (Blueprint $table) {
-    $table->string('calculation')->default('count');
-});
+        Schema::table('workspace_dashboard_widgets', function (Blueprint $table) {
+            $table->string('calculation')->default('count');
+        });
     }
 
     /**
@@ -21,8 +21,8 @@ Schema::table('workspace_dashboard_widgets', function (Blueprint $table) {
      */
     public function down(): void
     {
-Schema::table('workspace_dashboard_widgets', function (Blueprint $table) {
-    $table->dropColumn('calculation');
-});
+        Schema::table('workspace_dashboard_widgets', function (Blueprint $table) {
+            $table->dropColumn('calculation');
+        });
     }
 };

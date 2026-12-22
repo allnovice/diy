@@ -21,11 +21,13 @@ class RecordVersion extends Model
         ];
     }
 
+    /** @return BelongsTo<Record, $this> */
     public function record(): BelongsTo
     {
         return $this->belongsTo(Record::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

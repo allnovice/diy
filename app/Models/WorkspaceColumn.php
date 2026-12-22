@@ -6,6 +6,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property array<string, mixed>|null $settings
+ */
 class WorkspaceColumn extends Model
 {
     protected $fillable = [
@@ -32,12 +35,15 @@ class WorkspaceColumn extends Model
         ];
     }
 
+    /** @return BelongsTo<Workspace, $this> */
     public function workspace(): BelongsTo
     {
         return $this->belongsTo(Workspace::class);
     }
-public function files(): HasMany
-{
-    return $this->hasMany(RecordFile::class);
-}
+
+    /** @return HasMany<RecordFile, $this> */
+    public function files(): HasMany
+    {
+        return $this->hasMany(RecordFile::class);
+    }
 }

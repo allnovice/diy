@@ -11,13 +11,13 @@ return new class extends Migration
      */
     public function up(): void
     {
-Schema::create('record_groups', function (Blueprint $table) {
-    $table->id();
-    $table->foreignId('workspace_id')
-        ->constrained()
-        ->cascadeOnDelete();
-    $table->timestamps();
-});
+        Schema::create('record_groups', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('workspace_id')
+                ->constrained()
+                ->cascadeOnDelete();
+            $table->timestamps();
+        });
     }
 
     /**

@@ -7,10 +7,19 @@ import DashboardWidgetChart from '@/components/DashboardWidgetChart.vue';
 const showConfig = ref(false);
 const showWidgetForm = ref(false);
 const editingWidgetId = ref<number | null>(null);
-const widgetForm = ref({
+interface WidgetForm {
+    title: string;
+    widget_type: string;
+    value_column: string;
+    calculation: string;
+    date_grouping: string;
+}
+
+const widgetForm = ref<WidgetForm>({
     title: '',
     widget_type: 'number',
     value_column: '',
+    calculation: 'count',
     date_grouping: 'month',
 });
 
@@ -255,7 +264,7 @@ const props = defineProps<{
                     ['pie', 'bar', 'line'].includes(widget.widget_type) &&
                     widget.data.data
                 "
-                :chart-type="widget.widget_type"
+                :chart-type="widget.widget_type as 'pie' | 'bar' | 'line'"
                 :data="widget.data.data"
             />
         </div>

@@ -11,13 +11,13 @@ return new class extends Migration
      */
     public function up(): void
     {
-Schema::table('records', function (Blueprint $table) {
-    $table->foreignId('group_id')
-        ->nullable()
-        ->after('workspace_id')
-        ->constrained('record_groups')
-        ->nullOnDelete();
-});
+        Schema::table('records', function (Blueprint $table) {
+            $table->foreignId('group_id')
+                ->nullable()
+                ->after('workspace_id')
+                ->constrained('record_groups')
+                ->nullOnDelete();
+        });
     }
 
     /**
@@ -25,8 +25,8 @@ Schema::table('records', function (Blueprint $table) {
      */
     public function down(): void
     {
-Schema::table('records', function (Blueprint $table) {
-    $table->dropConstrainedForeignId('group_id');
-});
+        Schema::table('records', function (Blueprint $table) {
+            $table->dropConstrainedForeignId('group_id');
+        });
     }
 };

@@ -26,6 +26,7 @@ interface Workspace {
     description: string | null;
     records_count: number;
     qr_enabled: boolean;
+    columns: WorkspaceColumn[];
     qr_settings: {
         success_actions: Array<{
             column_key: string;

@@ -10,6 +10,9 @@ use Illuminate\Validation\ValidationException;
 
 class ActionEngine
 {
+    /**
+     * @param  array<string, mixed>  $action
+     */
     public function execute(
         Workspace $workspace,
         Record $record,
@@ -43,6 +46,9 @@ class ActionEngine
         });
     }
 
+    /**
+     * @param  array<string, mixed>  $action
+     */
     private function resolveValue(
         WorkspaceColumn $column,
         array $action

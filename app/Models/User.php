@@ -7,10 +7,10 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property int $id
@@ -44,12 +44,16 @@ class User extends Authenticatable implements MustVerifyEmail
             'password' => 'hashed',
         ];
     }
-public function workspaces(): \Illuminate\Database\Eloquent\Relations\HasMany
-{
-    return $this->hasMany(Workspace::class);
-}
-public function dashboardWidgets(): HasMany
-{
-    return $this->hasMany(WorkspaceDashboardWidget::class);
-}
+
+    /** @return HasMany<Workspace, $this> */
+    public function workspaces(): HasMany
+    {
+        return $this->hasMany(Workspace::class);
+    }
+
+    /** @return HasMany<WorkspaceDashboardWidget, $this> */
+    public function dashboardWidgets(): HasMany
+    {
+        return $this->hasMany(WorkspaceDashboardWidget::class);
+    }
 }

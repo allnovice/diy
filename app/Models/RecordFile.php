@@ -17,11 +17,13 @@ class RecordFile extends Model
         'path',
     ];
 
+    /** @return BelongsTo<Record, $this> */
     public function record(): BelongsTo
     {
         return $this->belongsTo(Record::class);
     }
 
+    /** @return BelongsTo<WorkspaceColumn, $this> */
     public function column(): BelongsTo
     {
         return $this->belongsTo(

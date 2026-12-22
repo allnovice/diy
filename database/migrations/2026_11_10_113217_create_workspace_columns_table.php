@@ -11,19 +11,19 @@ return new class extends Migration
      */
     public function up(): void
     {
-Schema::create('workspace_columns', function (Blueprint $table) {
-    $table->id();
-    $table->foreignId('workspace_id')->constrained()->cascadeOnDelete();
-    $table->string('label');
-    $table->string('key');
-    $table->string('type')->default('text');
-    $table->boolean('is_unique')->default(false);
-    $table->boolean('is_required')->default(false);
-    $table->unsignedInteger('sort_order')->default(0);
-    $table->timestamps();
+        Schema::create('workspace_columns', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('workspace_id')->constrained()->cascadeOnDelete();
+            $table->string('label');
+            $table->string('key');
+            $table->string('type')->default('text');
+            $table->boolean('is_unique')->default(false);
+            $table->boolean('is_required')->default(false);
+            $table->unsignedInteger('sort_order')->default(0);
+            $table->timestamps();
 
-    $table->unique(['workspace_id', 'key']);
-});
+            $table->unique(['workspace_id', 'key']);
+        });
     }
 
     /**

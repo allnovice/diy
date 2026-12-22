@@ -6,17 +6,17 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-public function up(): void
-{
-    Schema::table('workspace_columns', function (Blueprint $table) {
-        $table->boolean('is_system')->default(false);
-    });
-}
+    public function up(): void
+    {
+        Schema::table('workspace_columns', function (Blueprint $table) {
+            $table->boolean('is_system')->default(false);
+        });
+    }
 
-public function down(): void
-{
-    Schema::table('workspace_columns', function (Blueprint $table) {
-        $table->dropColumn('is_system');
-    });
-}
+    public function down(): void
+    {
+        Schema::table('workspace_columns', function (Blueprint $table) {
+            $table->dropColumn('is_system');
+        });
+    }
 };

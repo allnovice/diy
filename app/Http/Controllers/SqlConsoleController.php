@@ -3,12 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Services\SqlReportingService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Validation\ValidationException;
 
 class SqlConsoleController extends Controller
 {
+    /** @var list<string> */
     private array $allowedTables = [
         'workspaces',
         'workspace_columns',
@@ -21,7 +22,7 @@ class SqlConsoleController extends Controller
     public function execute(
         Request $request,
         SqlReportingService $reporting
-    ) {
+    ): JsonResponse {
         $validated = $request->validate([
             'query' => ['required', 'string', 'max:5000'],
         ]);
@@ -34,7 +35,7 @@ class SqlConsoleController extends Controller
         );
     }
 
-    public function metadata(Request $request)
+    public function metadata(Request $request): JsonResponse
     {
         $tables = collect($this->allowedTables)
             ->filter(fn ($table) => Schema::hasTable($table))

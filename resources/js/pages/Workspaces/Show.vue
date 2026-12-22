@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import type { RequestPayload } from '@inertiajs/core';
 import { onMounted, onUnmounted, ref } from 'vue';
 import QrScanner from '@/components/QrScanner.vue';
 import {
@@ -24,6 +25,7 @@ interface WorkspaceColumn {
     label: string;
     key: string;
     type: string;
+    is_system: boolean;
     is_unique: boolean;
     is_required: boolean;
     is_visible: boolean;
@@ -57,6 +59,7 @@ const props = defineProps<{
         name: string;
         description: string | null;
         qr_enabled: boolean;
+        identifier_type: string;
         columns: WorkspaceColumn[];
     };
     records: {
@@ -258,7 +261,7 @@ async function handleFileUpload(event: Event) {
             return;
         }
 
-        router.reload({ preserveScroll: true });
+        router.reload();
     } catch {
         alert('File upload failed.');
     } finally {
@@ -267,6 +270,10 @@ async function handleFileUpload(event: Event) {
 }
 async function handleQrScanned(value: string) {
     showQrScanner.value = false;
+
+    if (!scanningRecord.value) {
+        return;
+    }
 
     try {
         const response = await fetch(
@@ -511,7 +518,7 @@ function createRecord() {
                 pendingFileColumnId.value = null;
                 showCreateRecord.value = false;
                 newRecordData.value = {};
-                router.reload({ preserveScroll: true });
+                router.reload();
             },
             onFinish: () => {
                 creatingRecord.value = false;
@@ -537,7 +544,7 @@ function addColumn() {
     });
 }
 
-function updateColumn(column: WorkspaceColumn, data: object) {
+function updateColumn(column: WorkspaceColumn, data: RequestPayload) {
     router.patch(`/workspace-columns/${column.id}`, data, {
         preserveScroll: true,
     });
@@ -1886,12 +1893,25 @@ function updateDateSettings(
                                           : column.type === 'date'
                                             ? formatDateColumn(
                                                   column,
-                                                  record.data?.[column.key],
+                                                  record.data?.[column.key] ==
+                                                      null
+                                                      ? null
+                                                      : String(
+                                                            record.data[
+                                                                column.key
+                                                            ],
+                                                        ),
                                               )
                                             : column.type === 'number'
                                               ? formatColumnValue(
                                                     column,
-                                                    record.data?.[column.key],
+                                                    record.data?.[
+                                                        column.key
+                                                    ] as
+                                                        | string
+                                                        | number
+                                                        | null
+                                                        | undefined,
                                                 )
                                               : column.type === 'boolean'
                                                 ? String(
