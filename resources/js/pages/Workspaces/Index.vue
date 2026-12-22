@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { Link, router, useForm } from '@inertiajs/vue3';
-import { Plus, FolderGit2, Pencil, QrCode, LayoutDashboard, Trash2 } from '@lucide/vue';
+import {
+    Plus,
+    FolderGit2,
+    Pencil,
+    QrCode,
+    LayoutDashboard,
+    Trash2,
+} from '@lucide/vue';
 
 interface WorkspaceColumn {
     id: number;
@@ -19,13 +26,13 @@ interface Workspace {
     description: string | null;
     records_count: number;
     qr_enabled: boolean;
-qr_settings: {
-    success_actions: Array<{
-        column_key: string;
-        operation: string;
-        value?: string | number | boolean;
-    }>;
-} | null;
+    qr_settings: {
+        success_actions: Array<{
+            column_key: string;
+            operation: string;
+            value?: string | number | boolean;
+        }>;
+    } | null;
 }
 
 const props = defineProps<{
@@ -73,7 +80,7 @@ function saveWorkspace() {
 function deleteWorkspace(workspace: Workspace) {
     if (
         !confirm(
-            `Delete "${workspace.name}"?\n\nThis will permanently delete all records, columns, groups, and attachments in this workspace.`
+            `Delete "${workspace.name}"?\n\nThis will permanently delete all records, columns, groups, and attachments in this workspace.`,
         )
     ) {
         return;
@@ -139,22 +146,23 @@ function availableOperations(type: string) {
                 class="rounded-xl border p-5 transition-colors hover:bg-muted/50"
             >
                 <Link :href="`/workspace/${workspace.id}`" class="block">
-                    
-<div class="mb-3 flex items-center gap-3">
-    <FolderGit2 class="size-5 text-muted-foreground" />
-    <h2 class="font-semibold">{{ workspace.name }}</h2>
+                    <div class="mb-3 flex items-center gap-3">
+                        <FolderGit2 class="size-5 text-muted-foreground" />
+                        <h2 class="font-semibold">{{ workspace.name }}</h2>
 
-    <span
-        v-if="workspace.qr_enabled"
-        title="QR Enabled"
-        class="inline-flex items-center rounded-md border p-1 text-muted-foreground"
-    >
-        <QrCode class="size-4" />
-    </span>
-</div>
+                        <span
+                            v-if="workspace.qr_enabled"
+                            title="QR Enabled"
+                            class="inline-flex items-center rounded-md border p-1 text-muted-foreground"
+                        >
+                            <QrCode class="size-4" />
+                        </span>
+                    </div>
 
                     <p class="mb-4 min-h-10 text-sm text-muted-foreground">
-                        {{ workspace.description || 'No description provided.' }}
+                        {{
+                            workspace.description || 'No description provided.'
+                        }}
                     </p>
 
                     <p class="text-xs text-muted-foreground">
@@ -171,14 +179,14 @@ function availableOperations(type: string) {
                         <Pencil class="size-4" />
                         Edit Workspace
                     </button>
-<button
-    type="button"
-    class="ml-4 inline-flex items-center gap-2 text-sm text-destructive hover:text-destructive/80"
-    @click="deleteWorkspace(workspace)"
->
-    <Trash2 class="size-4" />
-    Delete
-</button>
+                    <button
+                        type="button"
+                        class="ml-4 inline-flex items-center gap-2 text-sm text-destructive hover:text-destructive/80"
+                        @click="deleteWorkspace(workspace)"
+                    >
+                        <Trash2 class="size-4" />
+                        Delete
+                    </button>
                     <Link
                         :href="`/workspace/${workspace.id}/dashboard`"
                         class="ml-4 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
@@ -206,7 +214,9 @@ function availableOperations(type: string) {
             class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
             @click.self="showEdit = false"
         >
-            <div class="w-full max-w-md rounded-xl border bg-background p-6 shadow-xl">
+            <div
+                class="w-full max-w-md rounded-xl border bg-background p-6 shadow-xl"
+            >
                 <h2 class="mb-5 text-lg font-semibold">Edit Workspace</h2>
 
                 <form @submit.prevent="saveWorkspace" class="space-y-4">
@@ -221,7 +231,10 @@ function availableOperations(type: string) {
                             maxlength="255"
                             class="w-full rounded-md border bg-background p-2 text-foreground"
                         />
-                        <p v-if="form.errors.name" class="mt-1 text-sm text-red-500">
+                        <p
+                            v-if="form.errors.name"
+                            class="mt-1 text-sm text-red-500"
+                        >
                             {{ form.errors.name }}
                         </p>
                     </div>
@@ -235,112 +248,134 @@ function availableOperations(type: string) {
                             rows="3"
                             class="w-full rounded-md border bg-background p-2 text-foreground"
                         />
-                        <p v-if="form.errors.description" class="mt-1 text-sm text-red-500">
+                        <p
+                            v-if="form.errors.description"
+                            class="mt-1 text-sm text-red-500"
+                        >
                             {{ form.errors.description }}
                         </p>
                     </div>
 
-<div class="flex items-center justify-between rounded-lg border p-4">
-    <div>
-        <p class="text-sm font-medium">Enable QR Codes</p>
-        <p class="text-xs text-muted-foreground">
-            Allow QR generation and scanning for records in this workspace.
-        </p>
-    </div>
+                    <div
+                        class="flex items-center justify-between rounded-lg border p-4"
+                    >
+                        <div>
+                            <p class="text-sm font-medium">Enable QR Codes</p>
+                            <p class="text-xs text-muted-foreground">
+                                Allow QR generation and scanning for records in
+                                this workspace.
+                            </p>
+                        </div>
 
-    <input
-        v-model="form.qr_enabled"
-        type="checkbox"
-        class="size-5 cursor-pointer accent-primary"
-    />
-</div>
+                        <input
+                            v-model="form.qr_enabled"
+                            type="checkbox"
+                            class="size-5 cursor-pointer accent-primary"
+                        />
+                    </div>
 
-<div v-if="form.qr_enabled" class="space-y-4 rounded-lg border p-4">
-    <div>
-        <h3 class="text-sm font-semibold">Successful Scan Actions</h3>
-        <p class="text-xs text-muted-foreground">
-            Choose what happens when a matching QR code is scanned.
-        </p>
-    </div>
+                    <div
+                        v-if="form.qr_enabled"
+                        class="space-y-4 rounded-lg border p-4"
+                    >
+                        <div>
+                            <h3 class="text-sm font-semibold">
+                                Successful Scan Actions
+                            </h3>
+                            <p class="text-xs text-muted-foreground">
+                                Choose what happens when a matching QR code is
+                                scanned.
+                            </p>
+                        </div>
 
-    <div
-        v-for="(action, index) in form.qr_settings.success_actions"
-        :key="index"
-        class="flex flex-wrap items-center gap-2"
-    >
-        <select
-            v-model="action.column_key"
-            @change="action.operation = ''"
-            class="rounded-md border bg-background px-3 py-2 text-sm"
-        >
-            <option value="">Select column</option>
-            <option
-                v-for="column in editingWorkspace?.columns.filter(
-                    column => !column.is_system && !column.is_unique
-                )"
-                :key="column.key"
-                :value="column.key"
-            >
-                {{ column.label }} ({{ column.type }})
-            </option>
-        </select>
+                        <div
+                            v-for="(action, index) in form.qr_settings
+                                .success_actions"
+                            :key="index"
+                            class="flex flex-wrap items-center gap-2"
+                        >
+                            <select
+                                v-model="action.column_key"
+                                @change="action.operation = ''"
+                                class="rounded-md border bg-background px-3 py-2 text-sm"
+                            >
+                                <option value="">Select column</option>
+                                <option
+                                    v-for="column in editingWorkspace?.columns.filter(
+                                        (column) =>
+                                            !column.is_system &&
+                                            !column.is_unique,
+                                    )"
+                                    :key="column.key"
+                                    :value="column.key"
+                                >
+                                    {{ column.label }} ({{ column.type }})
+                                </option>
+                            </select>
 
-<select
-    v-model="action.operation"
-    class="rounded-md border bg-background px-3 py-2 text-sm"
->
-    <option value="">Select operation</option>
+                            <select
+                                v-model="action.operation"
+                                class="rounded-md border bg-background px-3 py-2 text-sm"
+                            >
+                                <option value="">Select operation</option>
 
-    <option
-        v-for="operation in availableOperations(
-            editingWorkspace?.columns.find(
-                column => column.key === action.column_key
-            )?.type ?? ''
-        )"
-        :key="operation.value"
-        :value="operation.value"
-    >
-        {{ operation.label }}
-    </option>
-</select>
+                                <option
+                                    v-for="operation in availableOperations(
+                                        editingWorkspace?.columns.find(
+                                            (column) =>
+                                                column.key ===
+                                                action.column_key,
+                                        )?.type ?? '',
+                                    )"
+                                    :key="operation.value"
+                                    :value="operation.value"
+                                >
+                                    {{ operation.label }}
+                                </option>
+                            </select>
 
-<input
-    v-if="action.operation === 'set_value'"
-    v-model="action.value"
-    :type="
-        editingWorkspace?.columns.find(
-            column => column.key === action.column_key
-        )?.type === 'number'
-            ? 'number'
-            : 'text'
-    "
-    placeholder="Enter value"
-    class="min-w-0 flex-1 rounded-md border bg-background px-3 py-2 text-sm"
-/>
+                            <input
+                                v-if="action.operation === 'set_value'"
+                                v-model="action.value"
+                                :type="
+                                    editingWorkspace?.columns.find(
+                                        (column) =>
+                                            column.key === action.column_key,
+                                    )?.type === 'number'
+                                        ? 'number'
+                                        : 'text'
+                                "
+                                placeholder="Enter value"
+                                class="min-w-0 flex-1 rounded-md border bg-background px-3 py-2 text-sm"
+                            />
 
-        <button
-            type="button"
-            class="rounded-md border px-3 py-2 text-sm text-destructive"
-            @click="form.qr_settings.success_actions.splice(index, 1)"
-        >
-            Remove
-        </button>
-    </div>
+                            <button
+                                type="button"
+                                class="rounded-md border px-3 py-2 text-sm text-destructive"
+                                @click="
+                                    form.qr_settings.success_actions.splice(
+                                        index,
+                                        1,
+                                    )
+                                "
+                            >
+                                Remove
+                            </button>
+                        </div>
 
-    <button
-        type="button"
-        class="rounded-md border px-3 py-2 text-sm"
-        @click="
-            form.qr_settings.success_actions.push({
-                column_key: '',
-                operation: '',
-            })
-        "
-    >
-        + Add Action
-    </button>
-</div>
-
+                        <button
+                            type="button"
+                            class="rounded-md border px-3 py-2 text-sm"
+                            @click="
+                                form.qr_settings.success_actions.push({
+                                    column_key: '',
+                                    operation: '',
+                                })
+                            "
+                        >
+                            + Add Action
+                        </button>
+                    </div>
 
                     <div class="flex justify-end gap-2 pt-2">
                         <button

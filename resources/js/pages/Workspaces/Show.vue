@@ -28,27 +28,27 @@ interface WorkspaceColumn {
     is_required: boolean;
     is_visible: boolean;
     sort_order: number;
-settings?: {
-    format?: 'number' | 'currency';
-    currency?: string;
-    decimals?: number;
-    thousands_separator?: boolean;
-    true_label?: string;
-    false_label?: string;
-    default_value?: '' | 'true' | 'false';
-    alignment?: 'left' | 'center' | 'right';
-    header_alignment?: 'left' | 'center' | 'right';
-    date_format?:
-    | 'MM-DD-YYYY'
-    | 'YYYY-MM-DD'
-    | 'MM/DD/YYYY'
-    | 'DD/MM/YYYY'
-    | 'MMM D, YYYY'
-    | 'MMMM D, YYYY'
-    | 'D MMMM YYYY';
-    accepted_types?: string[];
-    max_size?: number;
-} | null;
+    settings?: {
+        format?: 'number' | 'currency';
+        currency?: string;
+        decimals?: number;
+        thousands_separator?: boolean;
+        true_label?: string;
+        false_label?: string;
+        default_value?: '' | 'true' | 'false';
+        alignment?: 'left' | 'center' | 'right';
+        header_alignment?: 'left' | 'center' | 'right';
+        date_format?:
+            | 'MM-DD-YYYY'
+            | 'YYYY-MM-DD'
+            | 'MM/DD/YYYY'
+            | 'DD/MM/YYYY'
+            | 'MMM D, YYYY'
+            | 'MMMM D, YYYY'
+            | 'D MMMM YYYY';
+        accepted_types?: string[];
+        max_size?: number;
+    } | null;
 }
 
 const props = defineProps<{
@@ -59,30 +59,30 @@ const props = defineProps<{
         qr_enabled: boolean;
         columns: WorkspaceColumn[];
     };
-records: {
-    data: {
-        id: number;
-        group_id: number | null;
-        qr_token: string;
-        data: Record<string, string | number | boolean | null>;
-        created_at: string;
-        updated_at: string;
-        files: {
+    records: {
+        data: {
             id: number;
-            workspace_column_id: number;
-            original_name: string;
-            mime_type: string;
-            size: number;
+            group_id: number | null;
+            qr_token: string;
+            data: Record<string, string | number | boolean | null>;
+            created_at: string;
+            updated_at: string;
+            files: {
+                id: number;
+                workspace_column_id: number;
+                original_name: string;
+                mime_type: string;
+                size: number;
+            }[];
         }[];
-    }[];
-    links: { url: string | null; label: string; active: boolean }[];
-    current_page: number;
-    last_page: number;
-    total: number;
-};
-filters: {
-    search: string | null;
-};
+        links: { url: string | null; label: string; active: boolean }[];
+        current_page: number;
+        last_page: number;
+        total: number;
+    };
+    filters: {
+        search: string | null;
+    };
 }>();
 
 const showColumnManager = ref(false);
@@ -123,12 +123,13 @@ function toggleEditMenu(recordId: number, event: MouseEvent) {
     const menuWidth = 84;
 
     recordMenuPosition.value = {
-        top: rect.bottom + menuHeight > window.innerHeight
-            ? rect.top - menuHeight
-            : rect.bottom + 4,
+        top:
+            rect.bottom + menuHeight > window.innerHeight
+                ? rect.top - menuHeight
+                : rect.bottom + 4,
         left: Math.max(
             8,
-            Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8)
+            Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8),
         ),
     };
 
@@ -148,12 +149,13 @@ function toggleQrMenu(recordId: number, event: MouseEvent) {
     const menuWidth = 80;
 
     recordMenuPosition.value = {
-        top: rect.bottom + menuHeight > window.innerHeight
-            ? rect.top - menuHeight
-            : rect.bottom + 4,
+        top:
+            rect.bottom + menuHeight > window.innerHeight
+                ? rect.top - menuHeight
+                : rect.bottom + 4,
         left: Math.max(
             8,
-            Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8)
+            Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8),
         ),
     };
 
@@ -192,7 +194,7 @@ function mergeRecords() {
 
 function unmergeRecords() {
     const selectedGroup = props.records.data.find(
-        record =>
+        (record) =>
             selectedRecordIds.value.includes(record.id) &&
             record.group_id !== null,
     );
@@ -230,7 +232,7 @@ async function handleFileUpload(event: Event) {
 
     const formData = new FormData();
 
-    Array.from(files).forEach(file => {
+    Array.from(files).forEach((file) => {
         formData.append('files[]', file);
     });
 
@@ -291,10 +293,9 @@ async function handleQrScanned(value: string) {
 
         qrResult.value = result.verified ? 'success' : 'failed';
 
-if (result.verified) {
-    router.reload({ only: ['records'] });
-}
-
+        if (result.verified) {
+            router.reload({ only: ['records'] });
+        }
     } catch (error) {
         console.error('QR verification error:', error);
         qrResult.value = 'failed';
@@ -328,7 +329,7 @@ onUnmounted(() => {
 
 const search = ref(props.filters.search ?? '');
 const sortColumn = ref(
-    new URLSearchParams(window.location.search).get('sort') ?? 'created_at'
+    new URLSearchParams(window.location.search).get('sort') ?? 'created_at',
 );
 const selectedRecordIds = ref<number[]>([]);
 const selectedFileColumnId = ref<number | null>(null);
@@ -336,26 +337,25 @@ const fileInput = ref<HTMLInputElement | null>(null);
 const sortDirection = ref<'asc' | 'desc'>(
     new URLSearchParams(window.location.search).get('direction') === 'asc'
         ? 'asc'
-        : 'desc'
+        : 'desc',
 );
 function sortRecords(key: string) {
     if (sortColumn.value === key) {
-        sortDirection.value =
-            sortDirection.value === 'asc' ? 'desc' : 'asc';
+        sortDirection.value = sortDirection.value === 'asc' ? 'desc' : 'asc';
     } else {
         sortColumn.value = key;
         sortDirection.value = 'asc';
     }
-searchRecords();
+    searchRecords();
 }
 function searchRecords() {
     router.get(
         `/workspace/${props.workspace.id}`,
         {
-    search: search.value,
-    sort: sortColumn.value,
-    direction: sortDirection.value,
-},
+            search: search.value,
+            sort: sortColumn.value,
+            direction: sortDirection.value,
+        },
         {
             preserveState: true,
             preserveScroll: true,
@@ -371,11 +371,11 @@ function openCreateRecord() {
     newRecordData.value = {};
 
     props.workspace.columns
-        .filter(column => !column.is_system && column.type !== 'file')
-        .forEach(column => {
+        .filter((column) => !column.is_system && column.type !== 'file')
+        .forEach((column) => {
             newRecordData.value[column.key] =
                 column.type === 'boolean'
-                    ? column.settings?.default_value ?? ''
+                    ? (column.settings?.default_value ?? '')
                     : '';
         });
 
@@ -383,7 +383,7 @@ function openCreateRecord() {
 }
 function handleAddRecordClick(event: MouseEvent) {
     const fileColumns = props.workspace.columns.filter(
-        column => column.type === 'file'
+        (column) => column.type === 'file',
     );
 
     if (
@@ -405,12 +405,13 @@ function handleAddRecordClick(event: MouseEvent) {
     const menuWidth = 84;
 
     recordMenuPosition.value = {
-        top: rect.bottom + menuHeight > window.innerHeight
-            ? rect.top - menuHeight
-            : rect.bottom + 4,
+        top:
+            rect.bottom + menuHeight > window.innerHeight
+                ? rect.top - menuHeight
+                : rect.bottom + 4,
         left: Math.max(
             8,
-            Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8)
+            Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8),
         ),
     };
 
@@ -421,7 +422,7 @@ function startFileFirstCreate() {
     showCreateMenu.value = false;
 
     const fileColumns = props.workspace.columns.filter(
-        column => column.type === 'file'
+        (column) => column.type === 'file',
     );
 
     if (fileColumns.length === 1) {
@@ -450,7 +451,7 @@ async function uploadPendingFiles(recordId: number): Promise<boolean> {
 
     const formData = new FormData();
 
-    pendingFiles.value.forEach(file => {
+    pendingFiles.value.forEach((file) => {
         formData.append('files[]', file);
     });
 
@@ -495,7 +496,7 @@ function createRecord() {
         },
         {
             preserveScroll: true,
-            onSuccess: async page => {
+            onSuccess: async (page) => {
                 const flash = page.props.flash as {
                     created_record_id?: number;
                 };
@@ -606,7 +607,7 @@ function moveColumn(index: number, direction: number) {
 
     router.post(
         `/workspace/${props.workspace.id}/columns/reorder`,
-        { columns: columns.map(column => column.id) },
+        { columns: columns.map((column) => column.id) },
         { preserveScroll: true },
     );
 }
@@ -649,11 +650,11 @@ function saveRecord(recordId: number) {
         editData.value,
         {
             preserveScroll: true,
-onSuccess: () => {
-    editingRecordId.value = null;
-    popupEditRecordId.value = null;
-    editData.value = {};
-},
+            onSuccess: () => {
+                editingRecordId.value = null;
+                popupEditRecordId.value = null;
+                editData.value = {};
+            },
         },
     );
 }
@@ -662,12 +663,9 @@ function deleteRecord(recordId: number) {
         return;
     }
 
-    router.delete(
-        `/workspace/${props.workspace.id}/records/${recordId}`,
-        {
-            preserveScroll: true,
-        },
-    );
+    router.delete(`/workspace/${props.workspace.id}/records/${recordId}`, {
+        preserveScroll: true,
+    });
 }
 async function openRecordHistory(recordId: number) {
     historyRecordId.value = recordId;
@@ -727,7 +725,7 @@ function parseCsv(text: string): string[][] {
 
             row.push(value);
 
-            if (row.some(cell => cell.trim() !== '')) {
+            if (row.some((cell) => cell.trim() !== '')) {
                 rows.push(row);
             }
 
@@ -740,7 +738,7 @@ function parseCsv(text: string): string[][] {
 
     row.push(value);
 
-    if (row.some(cell => cell.trim() !== '')) {
+    if (row.some((cell) => cell.trim() !== '')) {
         rows.push(row);
     }
 
@@ -752,64 +750,71 @@ async function previewCsv(file: File) {
     csvPreview.value = [];
     csvError.value = '';
 
-const buffer = await file.arrayBuffer();
+    const buffer = await file.arrayBuffer();
 
-let text = new TextDecoder('utf-8').decode(buffer);
+    let text = new TextDecoder('utf-8').decode(buffer);
 
-if (text.includes('\uFFFD')) {
-    text = new TextDecoder('windows-1252').decode(buffer);
-}
+    if (text.includes('\uFFFD')) {
+        text = new TextDecoder('windows-1252').decode(buffer);
+    }
 
-const rows = parseCsv(text);
+    const rows = parseCsv(text);
 
     if (rows.length < 2) {
         csvError.value = 'CSV contains no records.';
         return;
     }
 
-    const columns = props.workspace.columns.filter(c => !c.is_system);
-    const headers = rows[0].map(value => value.trim());
+    const columns = props.workspace.columns.filter((c) => !c.is_system);
+    const headers = rows[0].map((value) => value.trim());
 
-    if (JSON.stringify(headers) !== JSON.stringify(columns.map(c => c.label))) {
-        csvError.value = 'CSV headers do not match the current workspace template.';
+    if (
+        JSON.stringify(headers) !== JSON.stringify(columns.map((c) => c.label))
+    ) {
+        csvError.value =
+            'CSV headers do not match the current workspace template.';
         return;
     }
 
-    const identifier = columns.find(column => column.is_unique);
+    const identifier = columns.find((column) => column.is_unique);
     const seen = new Set<string>();
-const response = identifier
-    ? await fetch(`/workspace/${props.workspace.id}/check-duplicates`, {
-        method: 'POST',
-headers: {
-    'Content-Type': 'application/json',
-    'Accept': 'application/json',
-    'X-Requested-With': 'XMLHttpRequest',
-    'X-XSRF-TOKEN': decodeURIComponent(
-        document.cookie
-            .split('; ')
-            .find(row => row.startsWith('XSRF-TOKEN='))
-            ?.split('=')[1] ?? ''
-    ),
-},
-        body: JSON.stringify({
-            values: rows.slice(1).map(row =>
-                (row[columns.indexOf(identifier)] ?? '').trim()
-            ),
-        }),
-    })
-    : null;
+    const response = identifier
+        ? await fetch(`/workspace/${props.workspace.id}/check-duplicates`, {
+              method: 'POST',
+              headers: {
+                  'Content-Type': 'application/json',
+                  Accept: 'application/json',
+                  'X-Requested-With': 'XMLHttpRequest',
+                  'X-XSRF-TOKEN': decodeURIComponent(
+                      document.cookie
+                          .split('; ')
+                          .find((row) => row.startsWith('XSRF-TOKEN='))
+                          ?.split('=')[1] ?? '',
+                  ),
+              },
+              body: JSON.stringify({
+                  values: rows
+                      .slice(1)
+                      .map((row) =>
+                          (row[columns.indexOf(identifier)] ?? '').trim(),
+                      ),
+              }),
+          })
+        : null;
 
-if (response && !response.ok) {
-    csvError.value = `Unable to check existing records (HTTP ${response.status}).`;
-    return;
-}
-const existingValues = new Set(
-    response
-        ? ((await response.json()).existing as string[]).map(value => value.trim())
-        : [],
-);
+    if (response && !response.ok) {
+        csvError.value = `Unable to check existing records (HTTP ${response.status}).`;
+        return;
+    }
+    const existingValues = new Set(
+        response
+            ? ((await response.json()).existing as string[]).map((value) =>
+                  value.trim(),
+              )
+            : [],
+    );
 
-csvPreview.value = rows.slice(1).map((values, index) => {
+    csvPreview.value = rows.slice(1).map((values, index) => {
         let error: string | null = null;
         let duplicate = false;
 
@@ -828,7 +833,10 @@ csvPreview.value = rows.slice(1).map((values, index) => {
                     const valid = {
                         number: () => !Number.isNaN(Number(value)),
                         date: () => !Number.isNaN(Date.parse(value)),
-                        boolean: () => ['yes', 'no', '1', '0', 'true', 'false'].includes(value.toLowerCase()),
+                        boolean: () =>
+                            ['yes', 'no', '1', '0', 'true', 'false'].includes(
+                                value.toLowerCase(),
+                            ),
                     }[column.type];
 
                     if (valid && !valid()) {
@@ -842,9 +850,9 @@ csvPreview.value = rows.slice(1).map((values, index) => {
         if (!error && identifier) {
             const value = (values[columns.indexOf(identifier)] ?? '').trim();
 
-if (value && (seen.has(value) || existingValues.has(value))) {
-    duplicate = true;
-}
+            if (value && (seen.has(value) || existingValues.has(value))) {
+                duplicate = true;
+            }
             if (value) seen.add(value);
         }
 
@@ -861,10 +869,10 @@ function importCsv() {
 
     router.post(
         `/workspace/${props.workspace.id}/import`,
-{
-    file: csvFile.value,
-    mode: importMode.value,
-},
+        {
+            file: csvFile.value,
+            mode: importMode.value,
+        },
         {
             forceFormData: true,
             preserveScroll: true,
@@ -912,14 +920,33 @@ function formatDateColumn(
     const format = column.settings?.date_format ?? 'MM-DD-YYYY';
 
     const monthsShort = [
-        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec',
     ];
 
     const monthsLong = [
-        'January', 'February', 'March', 'April',
-        'May', 'June', 'July', 'August',
-        'September', 'October', 'November', 'December',
+        'January',
+        'February',
+        'March',
+        'April',
+        'May',
+        'June',
+        'July',
+        'August',
+        'September',
+        'October',
+        'November',
+        'December',
     ];
 
     const yyyy = String(year);
@@ -995,437 +1022,513 @@ function updateDateSettings(
         },
     });
 }
-
 </script>
 
 <template>
     <Head :title="workspace.name" />
 
+    <div v-if="showColumnManager" class="space-y-4 rounded-lg border p-4">
+        <h2 class="font-semibold">Manage Columns</h2>
 
+        <form @submit.prevent="addColumn" class="flex flex-wrap gap-2">
+            <input
+                v-model="columnForm.label"
+                placeholder="New column name"
+                class="min-w-48 flex-1 rounded-md border px-3 py-2"
+                required
+            />
 
+            <select
+                v-model="columnForm.type"
+                class="rounded-md border border-input bg-background px-3 py-2 text-foreground"
+            >
+                <option value="text" class="bg-background text-foreground">
+                    Text
+                </option>
+                <option value="number" class="bg-background text-foreground">
+                    Number
+                </option>
+                <option value="date" class="bg-background text-foreground">
+                    Date
+                </option>
+                <option value="boolean" class="bg-background text-foreground">
+                    Boolean
+                </option>
+                <option value="file" class="bg-background text-foreground">
+                    File
+                </option>
+            </select>
 
+            <template v-if="columnForm.type === 'boolean'">
+                <input
+                    v-model="columnForm.settings.true_label"
+                    placeholder="True label"
+                    class="w-32 rounded-md border bg-background px-3 py-2"
+                    required
+                />
 
+                <input
+                    v-model="columnForm.settings.false_label"
+                    placeholder="False label"
+                    class="w-32 rounded-md border bg-background px-3 py-2"
+                    required
+                />
 
-            <div v-if="showColumnManager" class="space-y-4 rounded-lg border p-4">
-                <h2 class="font-semibold">Manage Columns</h2>
-
-                <form @submit.prevent="addColumn" class="flex flex-wrap gap-2">
-                    <input
-                        v-model="columnForm.label"
-                        placeholder="New column name"
-                        class="min-w-48 flex-1 rounded-md border px-3 py-2"
-                        required
-                    />
-
-                    <select
-                        v-model="columnForm.type"
-                        class="rounded-md border border-input bg-background px-3 py-2 text-foreground"
-                    >
-<option value="text" class="bg-background text-foreground">Text</option>
-<option value="number" class="bg-background text-foreground">Number</option>
-<option value="date" class="bg-background text-foreground">Date</option>
-<option value="boolean" class="bg-background text-foreground">Boolean</option>
-<option value="file" class="bg-background text-foreground">File</option>
-                    </select>
-
-<template v-if="columnForm.type === 'boolean'">
-    <input
-        v-model="columnForm.settings.true_label"
-        placeholder="True label"
-        class="w-32 rounded-md border bg-background px-3 py-2"
-        required
-    />
-
-    <input
-        v-model="columnForm.settings.false_label"
-        placeholder="False label"
-        class="w-32 rounded-md border bg-background px-3 py-2"
-        required
-    />
-
-    <select
-        v-model="columnForm.settings.default_value"
-        class="rounded-md border bg-background px-3 py-2"
-    >
-        <option value="">No default</option>
-        <option value="true">{{ columnForm.settings.true_label || 'True' }}</option>
-        <option value="false">{{ columnForm.settings.false_label || 'False' }}</option>
-    </select>
-</template>
-
-                    <button
-                        type="submit"
-                        :disabled="columnForm.processing"
-                        class="rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50"
-                    >
-                        Add Column
-                    </button>
-                </form>
-
-                <p v-if="columnForm.errors.label" class="text-sm text-red-500">
-                    {{ columnForm.errors.label }}
-                </p>
-
-                <div
-                    v-for="(column, index) in workspace.columns"
-                    :key="column.id"
-                    class="flex flex-wrap items-center gap-3 border-t py-3"
+                <select
+                    v-model="columnForm.settings.default_value"
+                    class="rounded-md border bg-background px-3 py-2"
                 >
-<div class="flex flex-wrap items-center gap-3">
-                    <div class="flex gap-1">
-                        <button
-                            type="button"
-                            @click="moveColumn(index, -1)"
-                            :disabled="index === 0 || column.is_system"
-                            class="rounded border px-2 disabled:opacity-30"
-                        >
-                            ↑
-                        </button>
-                        <button
-                            type="button"
-                            @click="moveColumn(index, 1)"
-                            :disabled="index === workspace.columns.length - 1 || column.is_system"
-                            class="rounded border px-2 disabled:opacity-30"
-                        >
-                            ↓
-                        </button>
-                    </div>
+                    <option value="">No default</option>
+                    <option value="true">
+                        {{ columnForm.settings.true_label || 'True' }}
+                    </option>
+                    <option value="false">
+                        {{ columnForm.settings.false_label || 'False' }}
+                    </option>
+                </select>
+            </template>
 
-<input
-    :value="column.label"
-    :disabled="column.is_system"
-    @change="updateColumn(column, {
-        label: ($event.target as HTMLInputElement).value
-    })"
-    class="min-w-32 flex-1 rounded-md border px-3 py-2 disabled:opacity-60"
-/>
-
-                    <label class="flex items-center gap-2 text-sm">
-                        <input
-                            type="checkbox"
-                            :checked="column.is_visible"
-                            @change="updateColumn(column, {
-                                is_visible: ($event.target as HTMLInputElement).checked
-                            })"
-                        />
-                        Visible
-                    </label>
-
-                    <label class="flex items-center gap-2 text-sm">
-                        <input
-                            type="checkbox"
-                            :checked="column.is_unique || column.is_required"
-                            :disabled="column.is_unique || column.is_system"
-                            @change="updateColumn(column, {
-                                is_required: ($event.target as HTMLInputElement).checked
-                            })"
-                        />
-                        Required
-                    </label>
-
-                    <span v-if="column.is_unique" class="text-xs text-muted-foreground">
-                        Unique identifier
-                    </span>
-
-                    <button
-                        v-if="!column.is_unique && !column.is_system"
-                        type="button"
-                        @click="deleteColumn(column)"
-                        class="rounded-md border border-red-300 px-3 py-2 text-sm text-red-600"
-                    >
-                        Delete
-                    </button>
-<button
-    v-if="column.type === 'number'"
-    type="button"
-    @click="expandedFormatting = expandedFormatting === column.id ? null : column.id"
-    class="rounded-md border px-3 py-2 text-sm"
->
-    {{ expandedFormatting === column.id ? 'Hide Formatting' : 'Number Formatting' }}
-</button>
-<button
-    v-if="column.type === 'boolean'"
-    type="button"
-    @click="expandedFormatting = expandedFormatting === column.id ? null : column.id"
-    class="rounded-md border px-3 py-2 text-sm"
->
-    {{ expandedFormatting === column.id ? 'Hide Formatting' : 'Boolean Formatting' }}
-</button>
-</div>
-<div
-    v-if="expandedFormatting === column.id && column.type === 'number'"
-    class="ml-10 space-y-3 rounded-md border bg-muted/30 p-4"
->
-    <h3 class="text-sm font-semibold">Number Formatting</h3>
-
-    <div class="flex flex-wrap gap-3">
-        <label class="space-y-1 text-sm">
-            <span class="block">Format</span>
-            <select
-                :value="column.settings?.format ?? 'number'"
-                @change="updateNumberSettings(column, {
-                    format: ($event.target as HTMLSelectElement).value as 'number' | 'currency'
-                })"
-                class="rounded-md border px-3 py-2"
+            <button
+                type="submit"
+                :disabled="columnForm.processing"
+                class="rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50"
             >
-                <option value="number">Number</option>
-                <option value="currency">Currency</option>
-            </select>
-        </label>
+                Add Column
+            </button>
+        </form>
 
-        <label
-            v-if="column.settings?.format === 'currency'"
-            class="space-y-1 text-sm"
+        <p v-if="columnForm.errors.label" class="text-sm text-red-500">
+            {{ columnForm.errors.label }}
+        </p>
+
+        <div
+            v-for="(column, index) in workspace.columns"
+            :key="column.id"
+            class="flex flex-wrap items-center gap-3 border-t py-3"
         >
-            <span class="block">Currency</span>
-            <select
-                :value="column.settings?.currency ?? 'PHP'"
-                @change="updateNumberSettings(column, {
-                    currency: ($event.target as HTMLSelectElement).value
-                })"
-                class="rounded-md border px-3 py-2"
-            >
-                <option value="PHP">PHP (₱)</option>
-                <option value="USD">USD ($)</option>
-                <option value="EUR">EUR (€)</option>
-                <option value="GBP">GBP (£)</option>
-                <option value="JPY">JPY (¥)</option>
-                <option value="CAD">CAD ($)</option>
-                <option value="AUD">AUD ($)</option>
-                <option value="SGD">SGD ($)</option>
-            </select>
-        </label>
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="flex gap-1">
+                    <button
+                        type="button"
+                        @click="moveColumn(index, -1)"
+                        :disabled="index === 0 || column.is_system"
+                        class="rounded border px-2 disabled:opacity-30"
+                    >
+                        ↑
+                    </button>
+                    <button
+                        type="button"
+                        @click="moveColumn(index, 1)"
+                        :disabled="
+                            index === workspace.columns.length - 1 ||
+                            column.is_system
+                        "
+                        class="rounded border px-2 disabled:opacity-30"
+                    >
+                        ↓
+                    </button>
+                </div>
 
-        <label class="space-y-1 text-sm">
-            <span class="block">Decimal places</span>
-            <select
-                :value="column.settings?.decimals ?? 2"
-                @change="updateNumberSettings(column, {
-                    decimals: Number(($event.target as HTMLSelectElement).value)
-                })"
-                class="rounded-md border px-3 py-2"
-            >
-                <option value="0">0</option>
-                <option value="1">1</option>
-                <option value="2">2</option>
-                <option value="3">3</option>
-                <option value="4">4</option>
-            </select>
-        </label>
-
-        <label class="flex items-center gap-2 text-sm">
-            <input
-                type="checkbox"
-                :checked="column.settings?.thousands_separator ?? true"
-                @change="updateNumberSettings(column, {
-                    thousands_separator: ($event.target as HTMLInputElement).checked
-                })"
-            />
-            Thousands separator
-        </label>
-    </div>
-</div>
-
-
-<div
-    v-if="expandedFormatting === column.id && column.type === 'boolean'"
-    class="ml-10 space-y-3 rounded-md border bg-muted/30 p-4"
->
-    <h3 class="text-sm font-semibold">Boolean Formatting</h3>
-
-    <div class="flex flex-wrap gap-3">
-        <label class="space-y-1 text-sm">
-            <span class="block">True label</span>
-            <input
-                :value="column.settings?.true_label ?? 'Yes'"
-                @change="updateBooleanSettings(column, {
-                    true_label: ($event.target as HTMLInputElement).value
-                })"
-                class="w-40 rounded-md border bg-background px-3 py-2"
-                maxlength="50"
-            />
-        </label>
-
-        <label class="space-y-1 text-sm">
-            <span class="block">False label</span>
-            <input
-                :value="column.settings?.false_label ?? 'No'"
-                @change="updateBooleanSettings(column, {
-                    false_label: ($event.target as HTMLInputElement).value
-                })"
-                class="w-40 rounded-md border bg-background px-3 py-2"
-                maxlength="50"
-            />
-        </label>
-
-
-<label class="space-y-1 text-sm">
-    <span class="block">Default value</span>
-    <select
-        :value="column.settings?.default_value ?? ''"
-        @change="updateBooleanSettings(column, {
-            default_value: ($event.target as HTMLSelectElement).value as '' | 'true' | 'false'
-        })"
-        class="rounded-md border bg-background px-3 py-2"
-    >
-        <option value="">No default</option>
-        <option value="true">
-            {{ column.settings?.true_label || 'Yes' }}
-        </option>
-        <option value="false">
-            {{ column.settings?.false_label || 'No' }}
-        </option>
-    </select>
-</label>
-</div>
-</div>
-
-
-
-<div class="ml-10 space-y-3 rounded-md border bg-muted/30 p-4">
-    <div class="space-y-1">
-        <h3 class="text-sm font-semibold">Header Alignment</h3>
-
-        <div class="flex gap-1">
-            <button
-                v-for="alignment in ['left', 'center', 'right'] as const"
-                :key="alignment"
-                type="button"
-                @click="updateHeaderAlignment(column, alignment)"
-                :class="[
-                    'rounded-md border p-2',
-                    (column.settings?.header_alignment ?? 'center') === alignment
-                        ? 'bg-primary text-primary-foreground'
-                        : 'bg-background hover:bg-muted'
-                ]"
-                :title="alignment"
-            >
-                <icon
-                    :name="`align-${alignment}`"
-                    size="sm"
+                <input
+                    :value="column.label"
+                    :disabled="column.is_system"
+                    @change="
+                        updateColumn(column, {
+                            label: ($event.target as HTMLInputElement).value,
+                        })
+                    "
+                    class="min-w-32 flex-1 rounded-md border px-3 py-2 disabled:opacity-60"
                 />
-            </button>
-        </div>
-    </div>
 
-    <div class="space-y-1">
-        <h3 class="text-sm font-semibold">Data Alignment</h3>
+                <label class="flex items-center gap-2 text-sm">
+                    <input
+                        type="checkbox"
+                        :checked="column.is_visible"
+                        @change="
+                            updateColumn(column, {
+                                is_visible: ($event.target as HTMLInputElement)
+                                    .checked,
+                            })
+                        "
+                    />
+                    Visible
+                </label>
 
-        <div class="flex gap-1">
-            <button
-                v-for="alignment in ['left', 'center', 'right'] as const"
-                :key="alignment"
-                type="button"
-                @click="updateColumnAlignment(column, alignment)"
-                :class="[
-                    'rounded-md border p-2',
-                    (column.settings?.alignment ?? 'left') === alignment
-                        ? 'bg-primary text-primary-foreground'
-                        : 'bg-background hover:bg-muted'
-                ]"
-                :title="alignment"
+                <label class="flex items-center gap-2 text-sm">
+                    <input
+                        type="checkbox"
+                        :checked="column.is_unique || column.is_required"
+                        :disabled="column.is_unique || column.is_system"
+                        @change="
+                            updateColumn(column, {
+                                is_required: ($event.target as HTMLInputElement)
+                                    .checked,
+                            })
+                        "
+                    />
+                    Required
+                </label>
+
+                <span
+                    v-if="column.is_unique"
+                    class="text-xs text-muted-foreground"
+                >
+                    Unique identifier
+                </span>
+
+                <button
+                    v-if="!column.is_unique && !column.is_system"
+                    type="button"
+                    @click="deleteColumn(column)"
+                    class="rounded-md border border-red-300 px-3 py-2 text-sm text-red-600"
+                >
+                    Delete
+                </button>
+                <button
+                    v-if="column.type === 'number'"
+                    type="button"
+                    @click="
+                        expandedFormatting =
+                            expandedFormatting === column.id ? null : column.id
+                    "
+                    class="rounded-md border px-3 py-2 text-sm"
+                >
+                    {{
+                        expandedFormatting === column.id
+                            ? 'Hide Formatting'
+                            : 'Number Formatting'
+                    }}
+                </button>
+                <button
+                    v-if="column.type === 'boolean'"
+                    type="button"
+                    @click="
+                        expandedFormatting =
+                            expandedFormatting === column.id ? null : column.id
+                    "
+                    class="rounded-md border px-3 py-2 text-sm"
+                >
+                    {{
+                        expandedFormatting === column.id
+                            ? 'Hide Formatting'
+                            : 'Boolean Formatting'
+                    }}
+                </button>
+            </div>
+            <div
+                v-if="
+                    expandedFormatting === column.id && column.type === 'number'
+                "
+                class="ml-10 space-y-3 rounded-md border bg-muted/30 p-4"
             >
-                <icon
-                    :name="`align-${alignment}`"
-                    size="sm"
-                />
-            </button>
-        </div>
-    </div>
-</div>
+                <h3 class="text-sm font-semibold">Number Formatting</h3>
 
-    
+                <div class="flex flex-wrap gap-3">
+                    <label class="space-y-1 text-sm">
+                        <span class="block">Format</span>
+                        <select
+                            :value="column.settings?.format ?? 'number'"
+                            @change="
+                                updateNumberSettings(column, {
+                                    format: ($event.target as HTMLSelectElement)
+                                        .value as 'number' | 'currency',
+                                })
+                            "
+                            class="rounded-md border px-3 py-2"
+                        >
+                            <option value="number">Number</option>
+                            <option value="currency">Currency</option>
+                        </select>
+                    </label>
 
-<div v-if="column.type === 'date'" class="mt-3 rounded-md border p-3">
-    <h4 class="mb-2 text-sm font-medium">Date Formatting</h4>
+                    <label
+                        v-if="column.settings?.format === 'currency'"
+                        class="space-y-1 text-sm"
+                    >
+                        <span class="block">Currency</span>
+                        <select
+                            :value="column.settings?.currency ?? 'PHP'"
+                            @change="
+                                updateNumberSettings(column, {
+                                    currency: (
+                                        $event.target as HTMLSelectElement
+                                    ).value,
+                                })
+                            "
+                            class="rounded-md border px-3 py-2"
+                        >
+                            <option value="PHP">PHP (₱)</option>
+                            <option value="USD">USD ($)</option>
+                            <option value="EUR">EUR (€)</option>
+                            <option value="GBP">GBP (£)</option>
+                            <option value="JPY">JPY (¥)</option>
+                            <option value="CAD">CAD ($)</option>
+                            <option value="AUD">AUD ($)</option>
+                            <option value="SGD">SGD ($)</option>
+                        </select>
+                    </label>
 
-    <label class="mb-1 block text-sm text-muted-foreground">
-        Display Format
-    </label>
+                    <label class="space-y-1 text-sm">
+                        <span class="block">Decimal places</span>
+                        <select
+                            :value="column.settings?.decimals ?? 2"
+                            @change="
+                                updateNumberSettings(column, {
+                                    decimals: Number(
+                                        ($event.target as HTMLSelectElement)
+                                            .value,
+                                    ),
+                                })
+                            "
+                            class="rounded-md border px-3 py-2"
+                        >
+                            <option value="0">0</option>
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                        </select>
+                    </label>
 
-    <select
-        :value="column.settings?.date_format ?? 'MM-DD-YYYY'"
-        class="w-full rounded-md border border-input bg-background px-3 py-2 text-foreground"
-        @change="updateDateSettings(column, ($event.target as HTMLSelectElement).value as NonNullable<WorkspaceColumn['settings']>['date_format'])"
-    >
-        <option value="MM-DD-YYYY">MM-DD-YYYY (11-14-2026)</option>
-        <option value="YYYY-MM-DD">YYYY-MM-DD (2026-11-14)</option>
-        <option value="MM/DD/YYYY">MM/DD/YYYY (11/14/2026)</option>
-        <option value="DD/MM/YYYY">DD/MM/YYYY (14/11/2026)</option>
-        <option value="MMM D, YYYY">MMM D, YYYY (Nov 14, 2026)</option>
-        <option value="MMMM D, YYYY">MMMM D, YYYY (November 14, 2026)</option>
-        <option value="D MMMM YYYY">D MMMM YYYY (14 November 2026)</option>
-    </select>
-</div>
-
-
-
-</div>
+                    <label class="flex items-center gap-2 text-sm">
+                        <input
+                            type="checkbox"
+                            :checked="
+                                column.settings?.thousands_separator ?? true
+                            "
+                            @change="
+                                updateNumberSettings(column, {
+                                    thousands_separator: (
+                                        $event.target as HTMLInputElement
+                                    ).checked,
+                                })
+                            "
+                        />
+                        Thousands separator
+                    </label>
+                </div>
             </div>
 
+            <div
+                v-if="
+                    expandedFormatting === column.id &&
+                    column.type === 'boolean'
+                "
+                class="ml-10 space-y-3 rounded-md border bg-muted/30 p-4"
+            >
+                <h3 class="text-sm font-semibold">Boolean Formatting</h3>
 
+                <div class="flex flex-wrap gap-3">
+                    <label class="space-y-1 text-sm">
+                        <span class="block">True label</span>
+                        <input
+                            :value="column.settings?.true_label ?? 'Yes'"
+                            @change="
+                                updateBooleanSettings(column, {
+                                    true_label: (
+                                        $event.target as HTMLInputElement
+                                    ).value,
+                                })
+                            "
+                            class="w-40 rounded-md border bg-background px-3 py-2"
+                            maxlength="50"
+                        />
+                    </label>
 
-<div class="space-y-4">
-    <div class="flex flex-wrap items-center justify-between gap-3">
+                    <label class="space-y-1 text-sm">
+                        <span class="block">False label</span>
+                        <input
+                            :value="column.settings?.false_label ?? 'No'"
+                            @change="
+                                updateBooleanSettings(column, {
+                                    false_label: (
+                                        $event.target as HTMLInputElement
+                                    ).value,
+                                })
+                            "
+                            class="w-40 rounded-md border bg-background px-3 py-2"
+                            maxlength="50"
+                        />
+                    </label>
 
+                    <label class="space-y-1 text-sm">
+                        <span class="block">Default value</span>
+                        <select
+                            :value="column.settings?.default_value ?? ''"
+                            @change="
+                                updateBooleanSettings(column, {
+                                    default_value: (
+                                        $event.target as HTMLSelectElement
+                                    ).value as '' | 'true' | 'false',
+                                })
+                            "
+                            class="rounded-md border bg-background px-3 py-2"
+                        >
+                            <option value="">No default</option>
+                            <option value="true">
+                                {{ column.settings?.true_label || 'Yes' }}
+                            </option>
+                            <option value="false">
+                                {{ column.settings?.false_label || 'No' }}
+                            </option>
+                        </select>
+                    </label>
+                </div>
+            </div>
 
-        <div class="flex flex-wrap items-center gap-1">
+            <div class="ml-10 space-y-3 rounded-md border bg-muted/30 p-4">
+                <div class="space-y-1">
+                    <h3 class="text-sm font-semibold">Header Alignment</h3>
 
+                    <div class="flex gap-1">
+                        <button
+                            v-for="alignment in [
+                                'left',
+                                'center',
+                                'right',
+                            ] as const"
+                            :key="alignment"
+                            type="button"
+                            @click="updateHeaderAlignment(column, alignment)"
+                            :class="[
+                                'rounded-md border p-2',
+                                (column.settings?.header_alignment ??
+                                    'center') === alignment
+                                    ? 'bg-primary text-primary-foreground'
+                                    : 'bg-background hover:bg-muted',
+                            ]"
+                            :title="alignment"
+                        >
+                            <icon :name="`align-${alignment}`" size="sm" />
+                        </button>
+                    </div>
+                </div>
 
+                <div class="space-y-1">
+                    <h3 class="text-sm font-semibold">Data Alignment</h3>
+
+                    <div class="flex gap-1">
+                        <button
+                            v-for="alignment in [
+                                'left',
+                                'center',
+                                'right',
+                            ] as const"
+                            :key="alignment"
+                            type="button"
+                            @click="updateColumnAlignment(column, alignment)"
+                            :class="[
+                                'rounded-md border p-2',
+                                (column.settings?.alignment ?? 'left') ===
+                                alignment
+                                    ? 'bg-primary text-primary-foreground'
+                                    : 'bg-background hover:bg-muted',
+                            ]"
+                            :title="alignment"
+                        >
+                            <icon :name="`align-${alignment}`" size="sm" />
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div
+                v-if="column.type === 'date'"
+                class="mt-3 rounded-md border p-3"
+            >
+                <h4 class="mb-2 text-sm font-medium">Date Formatting</h4>
+
+                <label class="mb-1 block text-sm text-muted-foreground">
+                    Display Format
+                </label>
+
+                <select
+                    :value="column.settings?.date_format ?? 'MM-DD-YYYY'"
+                    class="w-full rounded-md border border-input bg-background px-3 py-2 text-foreground"
+                    @change="
+                        updateDateSettings(
+                            column,
+                            ($event.target as HTMLSelectElement)
+                                .value as NonNullable<
+                                WorkspaceColumn['settings']
+                            >['date_format'],
+                        )
+                    "
+                >
+                    <option value="MM-DD-YYYY">MM-DD-YYYY (11-14-2026)</option>
+                    <option value="YYYY-MM-DD">YYYY-MM-DD (2026-11-14)</option>
+                    <option value="MM/DD/YYYY">MM/DD/YYYY (11/14/2026)</option>
+                    <option value="DD/MM/YYYY">DD/MM/YYYY (14/11/2026)</option>
+                    <option value="MMM D, YYYY">
+                        MMM D, YYYY (Nov 14, 2026)
+                    </option>
+                    <option value="MMMM D, YYYY">
+                        MMMM D, YYYY (November 14, 2026)
+                    </option>
+                    <option value="D MMMM YYYY">
+                        D MMMM YYYY (14 November 2026)
+                    </option>
+                </select>
+            </div>
         </div>
     </div>
-</div>
 
-<input
-    ref="csvFileInput"
-    type="file"
-    accept=".csv,text/csv"
-    class="hidden"
-    @change="(event) => {
-        const file = (event.target as HTMLInputElement).files?.[0];
-        if (file) previewCsv(file);
-    }"
-/>
+    <div class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-1"></div>
+        </div>
+    </div>
 
+    <input
+        ref="csvFileInput"
+        type="file"
+        accept=".csv,text/csv"
+        class="hidden"
+        @change="
+            (event) => {
+                const file = (event.target as HTMLInputElement).files?.[0];
+                if (file) previewCsv(file);
+            }
+        "
+    />
 
-
-
-    <div v-if="csvError" class="rounded-md border border-destructive p-3 text-sm text-destructive">
+    <div
+        v-if="csvError"
+        class="rounded-md border border-destructive p-3 text-sm text-destructive"
+    >
         {{ csvError }}
     </div>
 
     <div v-if="csvPreview.length" class="space-y-3">
         <div class="flex flex-wrap gap-4 text-sm">
             <span>
-                Valid: {{ csvPreview.filter(r => !r.error && !r.duplicate).length }}
+                Valid:
+                {{ csvPreview.filter((r) => !r.error && !r.duplicate).length }}
             </span>
             <span class="text-destructive">
-                Duplicates: {{ csvPreview.filter(r => r.duplicate).length }}
+                Duplicates: {{ csvPreview.filter((r) => r.duplicate).length }}
             </span>
             <span class="text-destructive">
-                Errors: {{ csvPreview.filter(r => r.error).length }}
+                Errors: {{ csvPreview.filter((r) => r.error).length }}
             </span>
         </div>
 
         <div class="overflow-x-auto">
             <table class="w-full border-collapse text-left text-sm">
-
-<thead class="bg-muted">
-    <tr>
-<th class="border-b p-2 w-10">
-    Select
-</th>
-        <th class="border-b p-2">Row</th>
-        <th
-            v-for="column in workspace.columns"
-            :key="column.id"
-            class="border-b p-2"
-        >
-            {{ column.label }}
-        </th>
-        <th class="border-b p-2">Status</th>
-    </tr>
-</thead>
+                <thead class="bg-muted">
+                    <tr>
+                        <th class="w-10 border-b p-2">Select</th>
+                        <th class="border-b p-2">Row</th>
+                        <th
+                            v-for="column in workspace.columns"
+                            :key="column.id"
+                            class="border-b p-2"
+                        >
+                            {{ column.label }}
+                        </th>
+                        <th class="border-b p-2">Status</th>
+                    </tr>
+                </thead>
 
                 <tbody>
                     <tr
@@ -1445,495 +1548,540 @@ function updateDateSettings(
                             <span v-if="row.error" class="text-destructive">
                                 {{ row.error }}
                             </span>
-                            <span v-else-if="row.duplicate" class="text-destructive">
+                            <span
+                                v-else-if="row.duplicate"
+                                class="text-destructive"
+                            >
                                 Duplicate
                             </span>
-                            <span v-else class="text-green-600">
-                                Ready
-                            </span>
+                            <span v-else class="text-green-600"> Ready </span>
                         </td>
                     </tr>
                 </tbody>
             </table>
         </div>
-<div class="flex flex-wrap items-center gap-4 text-sm">
-    <span class="font-medium">Existing records:</span>
+        <div class="flex flex-wrap items-center gap-4 text-sm">
+            <span class="font-medium">Existing records:</span>
 
-    <label class="flex items-center gap-2">
-        <input
-            v-model="importMode"
-            type="radio"
-            value="skip"
-        />
-        Skip existing
-    </label>
+            <label class="flex items-center gap-2">
+                <input v-model="importMode" type="radio" value="skip" />
+                Skip existing
+            </label>
 
-    <label class="flex items-center gap-2">
-        <input
-            v-model="importMode"
-            type="radio"
-            value="update"
-        />
-        Update existing
-    </label>
-</div>
+            <label class="flex items-center gap-2">
+                <input v-model="importMode" type="radio" value="update" />
+                Update existing
+            </label>
+        </div>
         <button
             type="button"
             class="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
-            :disabled="!csvFile || csvPreview.some(r => r.error)"
+            :disabled="!csvFile || csvPreview.some((r) => r.error)"
             @click="importCsv"
         >
             Confirm Import
         </button>
     </div>
 
-
-<div
-    class="mb-3 flex items-center gap-2"
->
-
-<select
-    v-if="selectedRecordIds.length === 1"
-    v-model="selectedFileColumnId"
-    class="rounded-md border bg-background px-2 py-2 text-sm"
->
-    <option :value="null" disabled>Select File column</option>
-    <option
-        v-for="column in workspace.columns.filter(c => c.type === 'file')"
-        :key="column.id"
-        :value="column.id"
-    >
-        {{ column.label }}
-    </option>
-</select>
-
-    <button
-        v-if="selectedRecordIds.length >= 2"
-        type="button"
-        title="Merge selected records"
-        class="rounded-md border p-2 hover:bg-muted"
-        @click="mergeRecords"
-    >
-        <GitMerge class="h-4 w-4" />
-    </button>
-
-    <button
-        v-if="records.data.some(
-            record =>
-                selectedRecordIds.includes(record.id) &&
-                record.group_id !== null
-        )"
-        type="button"
-        title="Unmerge selected group"
-        class="rounded-md border p-2 hover:bg-muted"
-        @click="unmergeRecords"
-    >
-        <GitBranch class="h-4 w-4" />
-    </button>
-
-<button
-    v-if="selectedRecordIds.length === 1 && workspace.columns.some(c => c.type === 'file')"
-    type="button"
-    title="Upload files"
-    aria-label="Upload files"
-    :disabled="!selectedFileColumnId"
-    class="rounded-md border p-2 hover:bg-muted disabled:opacity-50"
-    @click="uploadFiles"
->
-    <Paperclip class="h-4 w-4" />
-</button>
-
-<div class="relative">
-    <button
-        type="button"
-        title="Create new record"
-        aria-label="Create new record"
-        class="rounded-md border p-2 hover:bg-muted"
-        @click="handleAddRecordClick"
-    >
-        <Plus class="h-4 w-4" />
-    </button>
-
-<Teleport to="body">
-    <div
-        v-if="showCreateMenu"
-        data-record-menu
-        class="fixed z-[100] flex gap-1 rounded-lg border bg-background p-1 shadow-lg"
-        :style="{
-            top: `${recordMenuPosition.top}px`,
-            left: `${recordMenuPosition.left}px`,
-        }"
-    >
-        <button
-            type="button"
-            title="Create Record"
-            aria-label="Create Record"
-            class="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
-            @click="showCreateMenu = false; openCreateRecord()"
+    <div class="mb-3 flex items-center gap-2">
+        <select
+            v-if="selectedRecordIds.length === 1"
+            v-model="selectedFileColumnId"
+            class="rounded-md border bg-background px-2 py-2 text-sm"
         >
-            <Plus class="size-4" />
+            <option :value="null" disabled>Select File column</option>
+            <option
+                v-for="column in workspace.columns.filter(
+                    (c) => c.type === 'file',
+                )"
+                :key="column.id"
+                :value="column.id"
+            >
+                {{ column.label }}
+            </option>
+        </select>
+
+        <button
+            v-if="selectedRecordIds.length >= 2"
+            type="button"
+            title="Merge selected records"
+            class="rounded-md border p-2 hover:bg-muted"
+            @click="mergeRecords"
+        >
+            <GitMerge class="h-4 w-4" />
         </button>
 
         <button
+            v-if="
+                records.data.some(
+                    (record) =>
+                        selectedRecordIds.includes(record.id) &&
+                        record.group_id !== null,
+                )
+            "
             type="button"
-            title="Upload File First"
-            aria-label="Upload File First"
-            class="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
-            @click="startFileFirstCreate"
+            title="Unmerge selected group"
+            class="rounded-md border p-2 hover:bg-muted"
+            @click="unmergeRecords"
         >
-            <Paperclip class="size-4" />
+            <GitBranch class="h-4 w-4" />
         </button>
+
+        <button
+            v-if="
+                selectedRecordIds.length === 1 &&
+                workspace.columns.some((c) => c.type === 'file')
+            "
+            type="button"
+            title="Upload files"
+            aria-label="Upload files"
+            :disabled="!selectedFileColumnId"
+            class="rounded-md border p-2 hover:bg-muted disabled:opacity-50"
+            @click="uploadFiles"
+        >
+            <Paperclip class="h-4 w-4" />
+        </button>
+
+        <div class="relative">
+            <button
+                type="button"
+                title="Create new record"
+                aria-label="Create new record"
+                class="rounded-md border p-2 hover:bg-muted"
+                @click="handleAddRecordClick"
+            >
+                <Plus class="h-4 w-4" />
+            </button>
+
+            <Teleport to="body">
+                <div
+                    v-if="showCreateMenu"
+                    data-record-menu
+                    class="fixed z-[100] flex gap-1 rounded-lg border bg-background p-1 shadow-lg"
+                    :style="{
+                        top: `${recordMenuPosition.top}px`,
+                        left: `${recordMenuPosition.left}px`,
+                    }"
+                >
+                    <button
+                        type="button"
+                        title="Create Record"
+                        aria-label="Create Record"
+                        class="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+                        @click="
+                            showCreateMenu = false;
+                            openCreateRecord();
+                        "
+                    >
+                        <Plus class="size-4" />
+                    </button>
+
+                    <button
+                        type="button"
+                        title="Upload File First"
+                        aria-label="Upload File First"
+                        class="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+                        @click="startFileFirstCreate"
+                    >
+                        <Paperclip class="size-4" />
+                    </button>
+                </div>
+            </Teleport>
+        </div>
+
+        <span class="text-sm text-muted-foreground">
+            {{ selectedRecordIds.length }} selected
+        </span>
     </div>
-</Teleport>
-</div>
 
-    <span class="text-sm text-muted-foreground">
-        {{ selectedRecordIds.length }} selected
-    </span>
-</div>
-
-<input
-    ref="fileInput"
-    type="file"
-    multiple
-    class="hidden"
-    @change="handleFileUpload"
-/>
-<input
-    ref="pendingFileInput"
-    type="file"
-    multiple
-    class="hidden"
-    @change="handlePendingFileSelection"
-/>
+    <input
+        ref="fileInput"
+        type="file"
+        multiple
+        class="hidden"
+        @change="handleFileUpload"
+    />
+    <input
+        ref="pendingFileInput"
+        type="file"
+        multiple
+        class="hidden"
+        @change="handlePendingFileSelection"
+    />
 
     <div class="overflow-x-auto">
         <table class="w-full min-w-max border-collapse text-left text-sm">
+            <thead class="bg-muted">
+                <tr>
+                    <th class="w-10 border-b p-2"></th>
 
-
-<thead class="bg-muted">
-    <tr>
-
-<th class="border-b p-2 w-10"></th>
-
-<th
-    v-for="column in workspace.columns.filter(c => c.is_visible)"
-    :key="column.id"
-    :class="[
-        'border-b p-3 cursor-pointer hover:bg-muted/70',
-        {
-            'text-left': (column.settings?.header_alignment ?? 'center') === 'left',
-            'text-center': (column.settings?.header_alignment ?? 'center') === 'center',
-            'text-right': column.settings?.header_alignment === 'right',
-        }
-    ]"
-    @click="sortRecords(column.key)"
->
-
-            {{ column.label }}
-            <span v-if="sortColumn === column.key">
-                {{ sortDirection === 'asc' ? '↑' : '↓' }}
-            </span>
-        </th>
-<th class="border-b p-2">Actions</th>
-    </tr>
-</thead>
+                    <th
+                        v-for="column in workspace.columns.filter(
+                            (c) => c.is_visible,
+                        )"
+                        :key="column.id"
+                        :class="[
+                            'cursor-pointer border-b p-3 hover:bg-muted/70',
+                            {
+                                'text-left':
+                                    (column.settings?.header_alignment ??
+                                        'center') === 'left',
+                                'text-center':
+                                    (column.settings?.header_alignment ??
+                                        'center') === 'center',
+                                'text-right':
+                                    column.settings?.header_alignment ===
+                                    'right',
+                            },
+                        ]"
+                        @click="sortRecords(column.key)"
+                    >
+                        {{ column.label }}
+                        <span v-if="sortColumn === column.key">
+                            {{ sortDirection === 'asc' ? '↑' : '↓' }}
+                        </span>
+                    </th>
+                    <th class="border-b p-2">Actions</th>
+                </tr>
+            </thead>
 
             <tbody>
+                <tr
+                    v-for="(record, index) in records.data"
+                    :key="record.id"
+                    :class="[
+                        'hover:bg-muted/50',
+                        {
+                            'border-t-2 border-t-primary':
+                                record.group_id !== null &&
+                                (index === 0 ||
+                                    records.data[index - 1]?.group_id !==
+                                        record.group_id),
 
-<tr
-    v-for="(record, index) in records.data"
-    :key="record.id"
-    :class="[
-        'hover:bg-muted/50',
-        {
-            'border-t-2 border-t-primary':
-                record.group_id !== null &&
-                (index === 0 ||
-                    records.data[index - 1]?.group_id !== record.group_id),
+                            'border-b-2 border-b-primary':
+                                record.group_id !== null &&
+                                (index === records.data.length - 1 ||
+                                    records.data[index + 1]?.group_id !==
+                                        record.group_id),
+                        },
+                    ]"
+                >
+                    <td
+                        :class="[
+                            'border-b p-2 text-center',
+                            {
+                                'border-l-2 border-l-primary':
+                                    record.group_id !== null,
+                            },
+                        ]"
+                    >
+                        <input
+                            v-model="selectedRecordIds"
+                            type="checkbox"
+                            :value="record.id"
+                            class="rounded border-input"
+                        />
+                    </td>
+                    <td
+                        v-for="column in workspace.columns.filter(
+                            (c) => c.is_visible,
+                        )"
+                        :key="column.id"
+                        :class="[
+                            'border-b p-2 whitespace-pre-line',
+                            {
+                                'text-left':
+                                    (column.settings?.alignment ?? 'left') ===
+                                    'left',
+                                'text-center':
+                                    column.settings?.alignment === 'center',
+                                'text-right':
+                                    column.settings?.alignment === 'right',
+                            },
+                        ]"
+                    >
+                        <template
+                            v-if="
+                                editingRecordId === record.id &&
+                                !column.is_unique &&
+                                !column.is_system
+                            "
+                        >
+                            <select
+                                v-if="column.type === 'boolean'"
+                                v-model="editData[column.key]"
+                                :class="[
+                                    'w-full rounded border bg-background px-2 py-1 text-foreground',
+                                    `text-${column.settings?.alignment ?? 'left'}`,
+                                ]"
+                            >
+                                <option value="true">
+                                    {{ column.settings?.true_label || 'Yes' }}
+                                </option>
+                                <option value="false">
+                                    {{ column.settings?.false_label || 'No' }}
+                                </option>
+                            </select>
 
-            'border-b-2 border-b-primary':
-                record.group_id !== null &&
-                (index === records.data.length - 1 ||
-                    records.data[index + 1]?.group_id !== record.group_id),
-        },
-    ]"
->
+                            <input
+                                v-else
+                                v-model="editData[column.key]"
+                                :type="
+                                    column.type === 'number'
+                                        ? 'number'
+                                        : column.type === 'date'
+                                          ? 'date'
+                                          : 'text'
+                                "
+                                :class="[
+                                    'w-full rounded border px-2 py-1',
+                                    `text-${column.settings?.alignment ?? 'left'}`,
+                                ]"
+                            />
+                        </template>
 
-<td
-    :class="[
-        'border-b p-2 text-center',
-        {
-            'border-l-2 border-l-primary':
-                record.group_id !== null,
-        },
-    ]"
->
-    <input
-        v-model="selectedRecordIds"
-        type="checkbox"
-        :value="record.id"
-        class="rounded border-input"
-    />
-</td>
-<td
-    v-for="column in workspace.columns.filter(c => c.is_visible)"
-    :key="column.id"
-:class="[
-    'border-b p-2 whitespace-pre-line',
-    {
-        'text-left': (column.settings?.alignment ?? 'left') === 'left',
-        'text-center': column.settings?.alignment === 'center',
-        'text-right': column.settings?.alignment === 'right',
-    }
-]"
->
+                        <template v-else>
+                            <template v-if="column.type === 'file'">
+                                <div class="flex flex-col gap-1">
+                                    <a
+                                        v-for="file in record.files.filter(
+                                            (file) =>
+                                                file.workspace_column_id ===
+                                                column.id,
+                                        )"
+                                        :key="file.id"
+                                        :href="`/workspace/${workspace.id}/records/${record.id}/files/${file.id}/preview`"
+                                        class="text-primary hover:underline"
+                                    >
+                                        {{ file.original_name }}
+                                    </a>
 
-<template v-if="editingRecordId === record.id && !column.is_unique && !column.is_system">
-    <select
-        v-if="column.type === 'boolean'"
-        v-model="editData[column.key]"
-        :class="[
-    'w-full rounded border bg-background px-2 py-1 text-foreground',
-    `text-${column.settings?.alignment ?? 'left'}`
-]"
-    >
-        <option value="true">
-            {{ column.settings?.true_label || 'Yes' }}
-        </option>
-        <option value="false">
-            {{ column.settings?.false_label || 'No' }}
-        </option>
-    </select>
+                                    <span
+                                        v-if="
+                                            !record.files.some(
+                                                (file) =>
+                                                    file.workspace_column_id ===
+                                                    column.id,
+                                            )
+                                        "
+                                        class="text-muted-foreground"
+                                    >
+                                        No files
+                                    </span>
+                                </div>
+                            </template>
 
-    <input
-        v-else
-        v-model="editData[column.key]"
-        :type="column.type === 'number' ? 'number' : column.type === 'date' ? 'date' : 'text'"
-        :class="[
-    'w-full rounded border px-2 py-1',
-    `text-${column.settings?.alignment ?? 'left'}`
-]"
-    />
-</template>
+                            <template v-else>
+                                {{
+                                    column.key === 'created_at'
+                                        ? formatDateColumn(
+                                              column,
+                                              record.created_at,
+                                          )
+                                        : column.key === 'updated_at'
+                                          ? formatDateColumn(
+                                                column,
+                                                record.updated_at,
+                                            )
+                                          : column.type === 'date'
+                                            ? formatDateColumn(
+                                                  column,
+                                                  record.data?.[column.key],
+                                              )
+                                            : column.type === 'number'
+                                              ? formatColumnValue(
+                                                    column,
+                                                    record.data?.[column.key],
+                                                )
+                                              : column.type === 'boolean'
+                                                ? String(
+                                                      record.data?.[column.key],
+                                                  ) === 'true'
+                                                    ? column.settings
+                                                          ?.true_label || 'Yes'
+                                                    : String(
+                                                            record.data?.[
+                                                                column.key
+                                                            ],
+                                                        ) === 'false'
+                                                      ? column.settings
+                                                            ?.false_label ||
+                                                        'No'
+                                                      : ''
+                                                : (record.data?.[column.key] ??
+                                                  '')
+                                }}
+                            </template>
+                        </template>
+                    </td>
 
-<template v-else>
-    <template v-if="column.type === 'file'">
-        <div class="flex flex-col gap-1">
-            <a
-                v-for="file in record.files.filter(
-                    file => file.workspace_column_id === column.id
-                )"
-                :key="file.id"
-                :href="`/workspace/${workspace.id}/records/${record.id}/files/${file.id}/preview`"
-                class="text-primary hover:underline"
-            >
-                {{ file.original_name }}
-            </a>
+                    <td
+                        :class="[
+                            'border-b p-2 whitespace-nowrap',
+                            {
+                                'border-r-2 border-r-primary':
+                                    record.group_id !== null,
+                            },
+                        ]"
+                    >
+                        <template v-if="editingRecordId === record.id">
+                            <button
+                                type="button"
+                                @click="saveRecord(record.id)"
+                                title="Save"
+                                aria-label="Save record"
+                                class="rounded p-1.5 text-muted-foreground hover:bg-primary/10 hover:text-primary"
+                            >
+                                <Save class="size-4" />
+                            </button>
 
-            <span
-                v-if="!record.files.some(
-                    file => file.workspace_column_id === column.id
-                )"
-                class="text-muted-foreground"
-            >
-                No files
-            </span>
-        </div>
-    </template>
+                            <button
+                                type="button"
+                                @click="cancelEditing"
+                                title="Cancel"
+                                aria-label="Cancel editing"
+                                class="ml-1 rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                            >
+                                <XSquare class="size-4" />
+                            </button>
+                        </template>
 
-    <template v-else>
-        {{
-            column.key === 'created_at'
-            ? formatDateColumn(column, record.created_at)
-            : column.key === 'updated_at'
-                ? formatDateColumn(column, record.updated_at)
-                : column.type === 'date'
-                    ? formatDateColumn(column, record.data?.[column.key])
-                    : column.type === 'number'
-                        ? formatColumnValue(column, record.data?.[column.key])
-                        : column.type === 'boolean'
-                            ? String(record.data?.[column.key]) === 'true'
-                                ? column.settings?.true_label || 'Yes'
-                                : String(record.data?.[column.key]) === 'false'
-                                    ? column.settings?.false_label || 'No'
-                                    : ''
-                            : record.data?.[column.key] ?? ''
-    }}
-</template>
-    </template>
+                        <template v-else>
+                            <div class="relative inline-block" data-record-menu>
+                                <button
+                                    type="button"
+                                    @click="toggleEditMenu(record.id, $event)"
+                                    title="Edit Options"
+                                    aria-label="Edit options"
+                                    class="rounded p-1.5 text-muted-foreground hover:bg-primary/10 hover:text-primary"
+                                >
+                                    <Pencil class="size-4" />
+                                </button>
 
-</td>
-                
-<td
-    :class="[
-        'border-b p-2 whitespace-nowrap',
-        {
-            'border-r-2 border-r-primary':
-                record.group_id !== null,
-        },
-    ]"
->
-    <template v-if="editingRecordId === record.id">
+                                <Teleport to="body">
+                                    <div
+                                        v-if="
+                                            openEditMenuRecordId === record.id
+                                        "
+                                        data-record-menu
+                                        class="fixed z-[100] flex gap-1 rounded-lg border bg-background p-1 shadow-lg"
+                                        :style="{
+                                            top: `${recordMenuPosition.top}px`,
+                                            left: `${recordMenuPosition.left}px`,
+                                        }"
+                                    >
+                                        <button
+                                            type="button"
+                                            @click="
+                                                openEditMenuRecordId = null;
+                                                startEditing(record);
+                                            "
+                                            title="Inline Edit"
+                                            aria-label="Inline Edit"
+                                            class="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+                                        >
+                                            <Table class="size-4" />
+                                        </button>
 
-<button
-    type="button"
-    @click="saveRecord(record.id)"
-    title="Save"
-    aria-label="Save record"
-    class="rounded p-1.5 text-muted-foreground hover:bg-primary/10 hover:text-primary"
->
-    <Save class="size-4" />
-</button>
+                                        <button
+                                            type="button"
+                                            @click="
+                                                openEditMenuRecordId = null;
+                                                startPopupEditing(record);
+                                            "
+                                            title="Popup Edit"
+                                            aria-label="Popup Edit"
+                                            class="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+                                        >
+                                            <AppWindow class="size-4" />
+                                        </button>
+                                    </div>
+                                </Teleport>
+                            </div>
 
-<button
-    type="button"
-    @click="cancelEditing"
-    title="Cancel"
-    aria-label="Cancel editing"
-    class="ml-1 rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
->
-    <XSquare class="size-4" />
-</button>
+                            <div
+                                v-if="workspace.qr_enabled"
+                                class="relative ml-1 inline-block"
+                                data-record-menu
+                            >
+                                <button
+                                    type="button"
+                                    @click="toggleQrMenu(record.id, $event)"
+                                    title="QR Options"
+                                    aria-label="QR options"
+                                    class="rounded p-1.5 text-muted-foreground hover:bg-primary/10 hover:text-primary"
+                                >
+                                    <QrCode class="size-4" />
+                                </button>
 
-    </template>
+                                <Teleport to="body">
+                                    <div
+                                        v-if="openQrMenuRecordId === record.id"
+                                        data-record-menu
+                                        class="fixed z-[100] flex gap-1 rounded-lg border bg-background p-1 shadow-lg"
+                                        :style="{
+                                            top: `${recordMenuPosition.top}px`,
+                                            left: `${recordMenuPosition.left}px`,
+                                        }"
+                                    >
+                                        <a
+                                            :href="`/workspace/${workspace.id}/records/${record.id}/qr`"
+                                            target="_blank"
+                                            title="View QR"
+                                            aria-label="View QR"
+                                            class="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+                                            @click="openQrMenuRecordId = null"
+                                        >
+                                            <Eye class="size-4" />
+                                        </a>
 
-<template v-else>
+                                        <button
+                                            type="button"
+                                            @click="
+                                                openQrMenuRecordId = null;
+                                                startQrScan(record);
+                                            "
+                                            title="Scan"
+                                            aria-label="Scan"
+                                            class="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+                                        >
+                                            <ScanQrCode class="size-4" />
+                                        </button>
+                                    </div>
+                                </Teleport>
+                            </div>
 
-<div class="relative inline-block" data-record-menu>
-    <button
-        type="button"
-        @click="toggleEditMenu(record.id, $event)"
-        title="Edit Options"
-        aria-label="Edit options"
-        class="rounded p-1.5 text-muted-foreground hover:bg-primary/10 hover:text-primary"
-    >
-        <Pencil class="size-4" />
-    </button>
+                            <button
+                                type="button"
+                                @click="openRecordHistory(record.id)"
+                                title="History"
+                                aria-label="Record history"
+                                class="ml-1 rounded p-1.5 text-muted-foreground hover:bg-primary/10 hover:text-primary"
+                            >
+                                <History class="size-4" />
+                            </button>
 
-<Teleport to="body">
-    <div
-        v-if="openEditMenuRecordId === record.id"
-        data-record-menu
-        class="fixed z-[100] flex gap-1 rounded-lg border bg-background p-1 shadow-lg"
-        :style="{
-            top: `${recordMenuPosition.top}px`,
-            left: `${recordMenuPosition.left}px`,
-        }"
-    >
-
-<button
-    type="button"
-    @click="
-        openEditMenuRecordId = null;
-        startEditing(record);
-    "
-    title="Inline Edit"
-    aria-label="Inline Edit"
-    class="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
->
-    <Table class="size-4" />
-</button>
-
-<button
-    type="button"
-    @click="
-        openEditMenuRecordId = null;
-        startPopupEditing(record);
-    "
-    title="Popup Edit"
-    aria-label="Popup Edit"
-    class="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
->
-    <AppWindow class="size-4" />
-</button>
-
-
-    </div>
-</Teleport>
-
-</div>
-
-<div
-    v-if="workspace.qr_enabled"
-    class="relative ml-1 inline-block"
-    data-record-menu
->
-    <button
-        type="button"
-        @click="toggleQrMenu(record.id, $event)"
-        title="QR Options"
-        aria-label="QR options"
-        class="rounded p-1.5 text-muted-foreground hover:bg-primary/10 hover:text-primary"
-    >
-        <QrCode class="size-4" />
-    </button>
-
-
-<Teleport to="body">
-    <div
-        v-if="openQrMenuRecordId === record.id"
-        data-record-menu
-        class="fixed z-[100] flex gap-1 rounded-lg border bg-background p-1 shadow-lg"
-        :style="{
-            top: `${recordMenuPosition.top}px`,
-            left: `${recordMenuPosition.left}px`,
-        }"
-    >
-        <a
-            :href="`/workspace/${workspace.id}/records/${record.id}/qr`"
-            target="_blank"
-            title="View QR"
-            aria-label="View QR"
-            class="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
-            @click="openQrMenuRecordId = null"
-        >
-            <Eye class="size-4" />
-        </a>
-
-        <button
-            type="button"
-            @click="
-                openQrMenuRecordId = null;
-                startQrScan(record);
-            "
-            title="Scan"
-            aria-label="Scan"
-            class="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
-        >
-            <ScanQrCode class="size-4" />
-        </button>
-    </div>
-</Teleport>
-
-</div>
-
-<button
-    type="button"
-    @click="openRecordHistory(record.id)"
-    title="History"
-    aria-label="Record history"
-    class="ml-1 rounded p-1.5 text-muted-foreground hover:bg-primary/10 hover:text-primary"
->
-    <History class="size-4" />
-</button>
-
-    <button
-        type="button"
-        @click="deleteRecord(record.id)"
-        title="Delete"
-        aria-label="Delete record"
-        class="ml-1 rounded p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-    >
-        <Trash2 class="size-4" />
-    </button>
-</template>
-
-</td>
+                            <button
+                                type="button"
+                                @click="deleteRecord(record.id)"
+                                title="Delete"
+                                aria-label="Delete record"
+                                class="ml-1 rounded p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                            >
+                                <Trash2 class="size-4" />
+                            </button>
+                        </template>
+                    </td>
                 </tr>
                 <tr v-if="records.data.length === 0">
                     <td
-                        :colspan="Math.max(workspace.columns.filter(c => c.is_visible).length, 1)"
+                        :colspan="
+                            Math.max(
+                                workspace.columns.filter((c) => c.is_visible)
+                                    .length,
+                                1,
+                            )
+                        "
                         class="p-8 text-center text-muted-foreground"
                     >
                         No records yet.
@@ -1953,351 +2101,376 @@ function updateDateSettings(
             class="rounded border px-3 py-1 text-sm"
             :class="{
                 'bg-primary text-primary-foreground': link.active,
-                'pointer-events-none opacity-40': !link.url
+                'pointer-events-none opacity-40': !link.url,
             }"
         />
-    
-</div>
+    </div>
 
-<!-- Create Record Dialog -->
-<div
-    v-if="showCreateRecord"
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
->
-    <div class="w-full max-w-lg rounded-xl border bg-background p-6 shadow-xl">
-        <h2 class="mb-4 text-lg font-semibold">
-            Create New Record
-        </h2>
+    <!-- Create Record Dialog -->
+    <div
+        v-if="showCreateRecord"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    >
+        <div
+            class="w-full max-w-lg rounded-xl border bg-background p-6 shadow-xl"
+        >
+            <h2 class="mb-4 text-lg font-semibold">Create New Record</h2>
 
-        <form @submit.prevent="createRecord" class="space-y-4">
-            <div
-v-for="column in workspace.columns.filter(
-    c =>
-        !c.is_system &&
-        c.type !== 'file' &&
-        !(c.is_unique && workspace.identifier_type !== 'manual')
-)"
-                :key="column.id"
-                class="space-y-1"
+            <form @submit.prevent="createRecord" class="space-y-4">
+                <div
+                    v-for="column in workspace.columns.filter(
+                        (c) =>
+                            !c.is_system &&
+                            c.type !== 'file' &&
+                            !(
+                                c.is_unique &&
+                                workspace.identifier_type !== 'manual'
+                            ),
+                    )"
+                    :key="column.id"
+                    class="space-y-1"
+                >
+                    <label class="text-sm font-medium">
+                        {{ column.label }}
+                        <span v-if="column.is_required" class="text-destructive"
+                            >*</span
+                        >
+                    </label>
+
+                    <select
+                        v-if="column.type === 'boolean'"
+                        v-model="newRecordData[column.key]"
+                        class="w-full rounded-md border bg-background px-3 py-2"
+                    >
+                        <option value="">Select value</option>
+                        <option value="true">
+                            {{ column.settings?.true_label || 'Yes' }}
+                        </option>
+                        <option value="false">
+                            {{ column.settings?.false_label || 'No' }}
+                        </option>
+                    </select>
+
+                    <input
+                        v-else
+                        v-model="newRecordData[column.key]"
+                        :type="
+                            column.type === 'number'
+                                ? 'number'
+                                : column.type === 'date'
+                                  ? 'date'
+                                  : 'text'
+                        "
+                        :required="column.is_required"
+                        class="w-full rounded-md border bg-background px-3 py-2"
+                    />
+                </div>
+
+                <div class="flex justify-end gap-2 pt-3">
+                    <button
+                        type="button"
+                        class="rounded-md border px-4 py-2"
+                        @click="showCreateRecord = false"
+                    >
+                        Cancel
+                    </button>
+
+                    <button
+                        type="submit"
+                        :disabled="creatingRecord"
+                        class="rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                        {{ creatingRecord ? 'Creating...' : 'Create Record' }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <!-- Popup Edit Dialog -->
+    <div
+        v-if="popupEditRecordId !== null"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    >
+        <div
+            class="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-xl border bg-background p-6 shadow-xl"
+        >
+            <h2 class="mb-4 text-lg font-semibold">Edit Record</h2>
+
+            <form
+                @submit.prevent="saveRecord(popupEditRecordId!)"
+                class="space-y-4"
             >
-                <label class="text-sm font-medium">
-                    {{ column.label }}
-                    <span v-if="column.is_required" class="text-destructive">*</span>
-                </label>
-
-                <select
-                    v-if="column.type === 'boolean'"
-                    v-model="newRecordData[column.key]"
-                    class="w-full rounded-md border bg-background px-3 py-2"
+                <div
+                    v-for="column in workspace.columns.filter(
+                        (c) => !c.is_system && c.type !== 'file',
+                    )"
+                    :key="column.id"
+                    class="space-y-1"
                 >
-                    <option value="">Select value</option>
-                    <option value="true">
-                        {{ column.settings?.true_label || 'Yes' }}
-                    </option>
-                    <option value="false">
-                        {{ column.settings?.false_label || 'No' }}
-                    </option>
-                </select>
+                    <label class="text-sm font-medium">
+                        {{ column.label }}
+                        <span v-if="column.is_required" class="text-destructive"
+                            >*</span
+                        >
+                    </label>
 
-                <input
-                    v-else
-                    v-model="newRecordData[column.key]"
-                    :type="
-                        column.type === 'number'
-                            ? 'number'
-                            : column.type === 'date'
-                              ? 'date'
-                              : 'text'
-                    "
-                    :required="column.is_required"
-                    class="w-full rounded-md border bg-background px-3 py-2"
-                />
-            </div>
+                    <input
+                        v-if="column.is_unique"
+                        :value="editData[column.key]"
+                        readonly
+                        class="w-full rounded-md border bg-muted px-3 py-2"
+                    />
 
-            <div class="flex justify-end gap-2 pt-3">
-                <button
-                    type="button"
-                    class="rounded-md border px-4 py-2"
-                    @click="showCreateRecord = false"
-                >
-                    Cancel
-                </button>
+                    <select
+                        v-else-if="column.type === 'boolean'"
+                        v-model="editData[column.key]"
+                        :required="column.is_required"
+                        class="w-full rounded-md border bg-background px-3 py-2"
+                    >
+                        <option value="">Select value</option>
+                        <option value="true">
+                            {{ column.settings?.true_label || 'Yes' }}
+                        </option>
+                        <option value="false">
+                            {{ column.settings?.false_label || 'No' }}
+                        </option>
+                    </select>
 
-<button
-    type="submit"
-    :disabled="creatingRecord"
-    class="rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
->
-    {{ creatingRecord ? 'Creating...' : 'Create Record' }}
-</button>
+                    <input
+                        v-else
+                        v-model="editData[column.key]"
+                        :type="
+                            column.type === 'number'
+                                ? 'number'
+                                : column.type === 'date'
+                                  ? 'date'
+                                  : 'text'
+                        "
+                        :required="column.is_required"
+                        class="w-full rounded-md border bg-background px-3 py-2"
+                    />
+                </div>
 
-            </div>
-        </form>
+                <div class="flex justify-end gap-2 pt-3">
+                    <button
+                        type="button"
+                        class="rounded-md border px-4 py-2"
+                        @click="
+                            popupEditRecordId = null;
+                            editData = {};
+                        "
+                    >
+                        Cancel
+                    </button>
+
+                    <button
+                        type="submit"
+                        class="rounded-md bg-primary px-4 py-2 text-primary-foreground"
+                    >
+                        Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
-</div>
-<!-- Popup Edit Dialog -->
-<div
-    v-if="popupEditRecordId !== null"
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
->
-    <div class="w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-xl border bg-background p-6 shadow-xl">
-        <h2 class="mb-4 text-lg font-semibold">
-            Edit Record
-        </h2>
-
-        <form
-            @submit.prevent="saveRecord(popupEditRecordId!)"
-            class="space-y-4"
+    <!-- QR Scanner Dialog -->
+    <div
+        v-if="showQrScanner"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    >
+        <div
+            class="w-full max-w-md rounded-xl border bg-background p-6 shadow-xl"
         >
-            <div
-                v-for="column in workspace.columns.filter(
-                    c => !c.is_system && c.type !== 'file'
-                )"
-                :key="column.id"
-                class="space-y-1"
+            <h2 class="mb-4 text-lg font-semibold">Verify Property</h2>
+
+            <p class="mb-4 text-sm text-muted-foreground">
+                Scanning record #{{ scanningRecord?.id }}
+            </p>
+
+            <QrScanner
+                @scanned="handleQrScanned"
+                @close="showQrScanner = false"
+            />
+        </div>
+    </div>
+
+    <!-- Verification Result -->
+    <div
+        v-if="qrResult"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    >
+        <div
+            class="w-full max-w-sm rounded-xl border bg-background p-6 text-center shadow-xl"
+        >
+            <h2
+                class="mb-3 text-xl font-semibold"
+                :class="
+                    qrResult === 'success'
+                        ? 'text-green-600'
+                        : 'text-destructive'
+                "
             >
-                <label class="text-sm font-medium">
-                    {{ column.label }}
-                    <span
-                        v-if="column.is_required"
-                        class="text-destructive"
-                    >*</span>
-                </label>
+                {{
+                    qrResult === 'success'
+                        ? 'Verification Successful'
+                        : 'Verification Failed'
+                }}
+            </h2>
 
-                <input
-                    v-if="column.is_unique"
-                    :value="editData[column.key]"
-                    readonly
-                    class="w-full rounded-md border bg-muted px-3 py-2"
-                />
-
-                <select
-                    v-else-if="column.type === 'boolean'"
-                    v-model="editData[column.key]"
-                    :required="column.is_required"
-                    class="w-full rounded-md border bg-background px-3 py-2"
-                >
-                    <option value="">Select value</option>
-                    <option value="true">
-                        {{ column.settings?.true_label || 'Yes' }}
-                    </option>
-                    <option value="false">
-                        {{ column.settings?.false_label || 'No' }}
-                    </option>
-                </select>
-
-                <input
-                    v-else
-                    v-model="editData[column.key]"
-                    :type="
-                        column.type === 'number'
-                            ? 'number'
-                            : column.type === 'date'
-                              ? 'date'
-                              : 'text'
-                    "
-                    :required="column.is_required"
-                    class="w-full rounded-md border bg-background px-3 py-2"
-                />
-            </div>
-
-            <div class="flex justify-end gap-2 pt-3">
-                <button
-                    type="button"
-                    class="rounded-md border px-4 py-2"
-                    @click="
-                        popupEditRecordId = null;
-                        editData = {};
-                    "
-                >
-                    Cancel
-                </button>
-
-                <button
-                    type="submit"
-                    class="rounded-md bg-primary px-4 py-2 text-primary-foreground"
-                >
-                    Save Changes
-                </button>
-            </div>
-        </form>
-    </div>
-</div>
-<!-- QR Scanner Dialog -->
-<div
-    v-if="showQrScanner"
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
->
-    <div class="w-full max-w-md rounded-xl border bg-background p-6 shadow-xl">
-        <h2 class="mb-4 text-lg font-semibold">
-            Verify Property
-        </h2>
-
-        <p class="mb-4 text-sm text-muted-foreground">
-            Scanning record #{{ scanningRecord?.id }}
-        </p>
-
-        <QrScanner
-            @scanned="handleQrScanned"
-            @close="showQrScanner = false"
-        />
-    </div>
-</div>
-
-<!-- Verification Result -->
-<div
-    v-if="qrResult"
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
->
-    <div class="w-full max-w-sm rounded-xl border bg-background p-6 text-center shadow-xl">
-        <h2
-            class="mb-3 text-xl font-semibold"
-            :class="qrResult === 'success' ? 'text-green-600' : 'text-destructive'"
-        >
-            {{ qrResult === 'success' ? 'Verification Successful' : 'Verification Failed' }}
-        </h2>
-
-        <p class="mb-5 text-sm text-muted-foreground">
-            {{
-                qrResult === 'success'
-                    ? 'The scanned QR code matches this property.'
-                    : 'The scanned QR code does not match this property.'
-            }}
-        </p>
-
-        <button
-            type="button"
-            class="rounded-md border px-4 py-2 text-sm"
-            @click="qrResult = null; scanningRecord = null"
-        >
-            Close
-        </button>
-    </div>
-</div>        
-
-
-<template v-if="columnForm.type === 'file'">
-    <div class="flex flex-wrap items-center gap-3">
-        <label class="flex items-center gap-2">
-            <input
-                v-model="columnForm.settings.accepted_types"
-                type="checkbox"
-                value="pdf"
-            />
-            PDF
-        </label>
-
-        <label class="flex items-center gap-2">
-            <input
-                v-model="columnForm.settings.accepted_types"
-                type="checkbox"
-                value="jpg"
-            />
-            JPG
-        </label>
-
-        <label class="flex items-center gap-2">
-            <input
-                v-model="columnForm.settings.accepted_types"
-                type="checkbox"
-                value="jpeg"
-            />
-            JPEG
-        </label>
-
-        <label class="flex items-center gap-2">
-            <input
-                v-model="columnForm.settings.accepted_types"
-                type="checkbox"
-                value="png"
-            />
-            PNG
-        </label>
-    </div>
-
-    <input
-        v-model.number="columnForm.settings.max_size"
-        type="number"
-        min="1"
-        max="50"
-        placeholder="Max size (MB)"
-        class="w-32 rounded-md border bg-background px-3 py-2"
-    />
-</template>
-
-<!-- Record History Dialog -->
-<div
-    v-if="showRecordHistory"
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
->
-    <div class="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-xl border bg-background p-6 shadow-xl">
-        <div class="mb-5 flex items-center justify-between">
-            <div>
-                <h2 class="text-lg font-semibold">
-                    Record History
-                </h2>
-                <p class="text-sm text-muted-foreground">
-                    Record #{{ historyRecordId }}
-                </p>
-            </div>
+            <p class="mb-5 text-sm text-muted-foreground">
+                {{
+                    qrResult === 'success'
+                        ? 'The scanned QR code matches this property.'
+                        : 'The scanned QR code does not match this property.'
+                }}
+            </p>
 
             <button
                 type="button"
-                class="rounded-md border px-3 py-1.5 text-sm"
-                @click="showRecordHistory = false"
+                class="rounded-md border px-4 py-2 text-sm"
+                @click="
+                    qrResult = null;
+                    scanningRecord = null;
+                "
             >
                 Close
             </button>
         </div>
+    </div>
 
-        <div v-if="historyLoading" class="py-8 text-center text-muted-foreground">
-            Loading history...
+    <template v-if="columnForm.type === 'file'">
+        <div class="flex flex-wrap items-center gap-3">
+            <label class="flex items-center gap-2">
+                <input
+                    v-model="columnForm.settings.accepted_types"
+                    type="checkbox"
+                    value="pdf"
+                />
+                PDF
+            </label>
+
+            <label class="flex items-center gap-2">
+                <input
+                    v-model="columnForm.settings.accepted_types"
+                    type="checkbox"
+                    value="jpg"
+                />
+                JPG
+            </label>
+
+            <label class="flex items-center gap-2">
+                <input
+                    v-model="columnForm.settings.accepted_types"
+                    type="checkbox"
+                    value="jpeg"
+                />
+                JPEG
+            </label>
+
+            <label class="flex items-center gap-2">
+                <input
+                    v-model="columnForm.settings.accepted_types"
+                    type="checkbox"
+                    value="png"
+                />
+                PNG
+            </label>
         </div>
 
-        <div v-else-if="historyError" class="py-8 text-center text-destructive">
-            {{ historyError }}
-        </div>
+        <input
+            v-model.number="columnForm.settings.max_size"
+            type="number"
+            min="1"
+            max="50"
+            placeholder="Max size (MB)"
+            class="w-32 rounded-md border bg-background px-3 py-2"
+        />
+    </template>
 
-        <div v-else-if="recordVersions.length === 0" class="py-8 text-center text-muted-foreground">
-            No version history available.
-        </div>
-
-        <div v-else class="space-y-4">
-            <div
-                v-for="version in recordVersions"
-                :key="version.id"
-                class="rounded-lg border p-4"
-            >
-                <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <span class="font-semibold">
-                        Version {{ version.version_number }}
-                    </span>
-
-                    <span class="text-xs text-muted-foreground">
-                        {{ new Date(version.created_at).toLocaleString() }}
-                    </span>
+    <!-- Record History Dialog -->
+    <div
+        v-if="showRecordHistory"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    >
+        <div
+            class="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-xl border bg-background p-6 shadow-xl"
+        >
+            <div class="mb-5 flex items-center justify-between">
+                <div>
+                    <h2 class="text-lg font-semibold">Record History</h2>
+                    <p class="text-sm text-muted-foreground">
+                        Record #{{ historyRecordId }}
+                    </p>
                 </div>
 
-                <p class="mb-3 text-xs text-muted-foreground">
-                    Changed by {{ version.user }}
-                </p>
+                <button
+                    type="button"
+                    class="rounded-md border px-3 py-1.5 text-sm"
+                    @click="showRecordHistory = false"
+                >
+                    Close
+                </button>
+            </div>
 
-                <div class="space-y-2">
+            <div
+                v-if="historyLoading"
+                class="py-8 text-center text-muted-foreground"
+            >
+                Loading history...
+            </div>
+
+            <div
+                v-else-if="historyError"
+                class="py-8 text-center text-destructive"
+            >
+                {{ historyError }}
+            </div>
+
+            <div
+                v-else-if="recordVersions.length === 0"
+                class="py-8 text-center text-muted-foreground"
+            >
+                No version history available.
+            </div>
+
+            <div v-else class="space-y-4">
+                <div
+                    v-for="version in recordVersions"
+                    :key="version.id"
+                    class="rounded-lg border p-4"
+                >
                     <div
-                        v-for="(value, key) in version.data"
-                        :key="key"
-                        class="grid grid-cols-2 gap-3 border-t pt-2 text-sm"
+                        class="mb-3 flex flex-wrap items-center justify-between gap-2"
                     >
-                        <span class="font-medium text-muted-foreground">
-                            {{ key }}
+                        <span class="font-semibold">
+                            Version {{ version.version_number }}
                         </span>
-                        <span class="break-words">
-                            {{ value || '—' }}
+
+                        <span class="text-xs text-muted-foreground">
+                            {{ new Date(version.created_at).toLocaleString() }}
                         </span>
+                    </div>
+
+                    <p class="mb-3 text-xs text-muted-foreground">
+                        Changed by {{ version.user }}
+                    </p>
+
+                    <div class="space-y-2">
+                        <div
+                            v-for="(value, key) in version.data"
+                            :key="key"
+                            class="grid grid-cols-2 gap-3 border-t pt-2 text-sm"
+                        >
+                            <span class="font-medium text-muted-foreground">
+                                {{ key }}
+                            </span>
+                            <span class="break-words">
+                                {{ value || '—' }}
+                            </span>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
-</div>    
 </template>

@@ -26,7 +26,6 @@ const mainNavItems: NavItem[] = [
 ];
 
 const footerNavItems: NavItem[] = [];
-
 </script>
 
 <template>
@@ -52,5 +51,4 @@ const footerNavItems: NavItem[] = [];
             <NavUser />
         </SidebarFooter>
     </Sidebar>
-   
 </template>

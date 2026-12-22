@@ -46,7 +46,10 @@ onUnmounted(async () => {
 
 <template>
     <div class="space-y-4">
-        <div id="qr-scanner-reader" class="w-full overflow-hidden rounded-lg"></div>
+        <div
+            id="qr-scanner-reader"
+            class="w-full overflow-hidden rounded-lg"
+        ></div>
 
         <p v-if="error" class="text-sm text-destructive">
             {{ error }}

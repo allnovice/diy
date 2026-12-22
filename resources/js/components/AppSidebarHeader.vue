@@ -1,12 +1,6 @@
 <script setup lang="ts">
 import { Link, router, usePage } from '@inertiajs/vue3';
-import {
-    computed,
-    ref,
-    watch,
-    onMounted,
-    onBeforeUnmount,
-} from 'vue';
+import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import type { BreadcrumbItem } from '@/types';
@@ -30,13 +24,12 @@ const showResults = ref(false);
 const showActions = ref(false);
 const actionsMenu = ref<HTMLElement | null>(null);
 const isDashboard = computed(() => page.component === 'Dashboard');
-const isWorkspacesPage = computed(
-    () => page.component === 'Workspaces/Index',
-);
+const isWorkspacesPage = computed(() => page.component === 'Workspaces/Index');
 const currentWorkspace = computed(() => page.props.workspace);
 
 const showSearch = computed(
-    () => isDashboard.value || isWorkspacesPage.value || !!currentWorkspace.value,
+    () =>
+        isDashboard.value || isWorkspacesPage.value || !!currentWorkspace.value,
 );
 
 const filteredWorkspaces = computed(() => {
@@ -66,8 +59,13 @@ function submitSearch() {
             `/workspace/${currentWorkspace.value.id}`,
             {
                 search: search.value,
-                sort: new URLSearchParams(window.location.search).get('sort') ?? 'created_at',
-                direction: new URLSearchParams(window.location.search).get('direction') ?? 'desc',
+                sort:
+                    new URLSearchParams(window.location.search).get('sort') ??
+                    'created_at',
+                direction:
+                    new URLSearchParams(window.location.search).get(
+                        'direction',
+                    ) ?? 'desc',
             },
             {
                 preserveState: true,
@@ -124,19 +122,16 @@ onBeforeUnmount(() => {
         <div class="flex min-w-0 items-center gap-2">
             <SidebarTrigger class="-ml-1" />
 
-<span
-    v-if="currentWorkspace || isWorkspacesPage"
-    class="truncate text-sm font-medium"
->
-    {{ currentWorkspace?.name ?? 'Workspaces' }}
-</span>
+            <span
+                v-if="currentWorkspace || isWorkspacesPage"
+                class="truncate text-sm font-medium"
+            >
+                {{ currentWorkspace?.name ?? 'Workspaces' }}
+            </span>
 
-<span
-    v-else-if="isDashboard"
-    class="text-sm font-medium"
->
-    Dashboard
-</span>
+            <span v-else-if="isDashboard" class="text-sm font-medium">
+                Dashboard
+            </span>
 
             <Breadcrumbs
                 v-else-if="breadcrumbs.length > 0"
@@ -148,7 +143,11 @@ onBeforeUnmount(() => {
             <input
                 v-model="search"
                 type="search"
-                :placeholder="currentWorkspace ? 'Search records...' : 'Search workspaces...'"
+                :placeholder="
+                    currentWorkspace
+                        ? 'Search records...'
+                        : 'Search workspaces...'
+                "
                 class="h-9 w-full rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
                 @focus="showResults = true"
                 @input="showResults = true"
@@ -178,11 +177,7 @@ onBeforeUnmount(() => {
             </div>
         </div>
 
-        <div
-    v-if="currentWorkspace"
-    ref="actionsMenu"
-    class="relative"
->
+        <div v-if="currentWorkspace" ref="actionsMenu" class="relative">
             <button
                 type="button"
                 class="flex h-9 items-center gap-2 rounded-md px-3 text-sm transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
@@ -196,13 +191,13 @@ onBeforeUnmount(() => {
                 v-if="showActions"
                 class="absolute right-0 z-50 mt-2 w-48 rounded-md border bg-background p-1 shadow-lg"
             >
-<button
-    type="button"
-    class="w-full rounded-md px-3 py-2 text-left text-sm hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-    @click="openWorkspaceDashboard"
->
-    Dashboard
-</button>
+                <button
+                    type="button"
+                    class="w-full rounded-md px-3 py-2 text-left text-sm hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                    @click="openWorkspaceDashboard"
+                >
+                    Dashboard
+                </button>
                 <button
                     type="button"
                     class="w-full rounded-md px-3 py-2 text-left text-sm hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"

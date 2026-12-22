@@ -145,102 +145,103 @@ function clearQuery() {
         </div>
 
         <div class="overflow-hidden rounded-xl border">
-    
-<div class="flex flex-wrap items-center justify-between gap-3 border-b p-3">
-    <div class="flex items-center gap-2">
-        <span class="text-sm font-medium">MySQL</span>
-        <span class="rounded bg-muted px-2 py-1 text-xs">
-            SQL Editor
-        </span>
-    </div>
+            <div
+                class="flex flex-wrap items-center justify-between gap-3 border-b p-3"
+            >
+                <div class="flex items-center gap-2">
+                    <span class="text-sm font-medium">MySQL</span>
+                    <span class="rounded bg-muted px-2 py-1 text-xs">
+                        SQL Editor
+                    </span>
+                </div>
 
-    <div class="flex gap-2">
-        <button
-            type="button"
-            class="rounded-md border px-3 py-1.5 text-sm hover:bg-muted"
-            @click="clearQuery"
-        >
-            Clear
-        </button>
+                <div class="flex gap-2">
+                    <button
+                        type="button"
+                        class="rounded-md border px-3 py-1.5 text-sm hover:bg-muted"
+                        @click="clearQuery"
+                    >
+                        Clear
+                    </button>
 
-        <button
-            type="button"
-            class="rounded-md bg-primary px-4 py-1.5 text-sm text-primary-foreground disabled:opacity-50"
-            :disabled="running"
-            @click="runQuery"
-        >
-            {{ running ? 'Running...' : 'Run Query' }}
-        </button>
-    </div>
-</div>
+                    <button
+                        type="button"
+                        class="rounded-md bg-primary px-4 py-1.5 text-sm text-primary-foreground disabled:opacity-50"
+                        :disabled="running"
+                        @click="runQuery"
+                    >
+                        {{ running ? 'Running...' : 'Run Query' }}
+                    </button>
+                </div>
+            </div>
 
             <div ref="editorElement" class="min-w-0" />
-            
+
             <div class="border-t p-3">
                 <p class="text-xs text-muted-foreground">
-                    SQL execution will be enabled after the secure backend
-                    query service is implemented.
+                    SQL execution will be enabled after the secure backend query
+                    service is implemented.
                 </p>
             </div>
         </div>
 
-<div class="overflow-hidden rounded-xl border">
-    <div class="border-b p-3">
-        <h2 class="font-medium">Query Results</h2>
-    </div>
+        <div class="overflow-hidden rounded-xl border">
+            <div class="border-b p-3">
+                <h2 class="font-medium">Query Results</h2>
+            </div>
 
-    <div v-if="running" class="p-4 text-sm text-muted-foreground">
-        Executing query...
-    </div>
+            <div v-if="running" class="p-4 text-sm text-muted-foreground">
+                Executing query...
+            </div>
 
-    <div v-else-if="queryError" class="p-4 text-sm text-destructive">
-        {{ queryError }}
-    </div>
+            <div v-else-if="queryError" class="p-4 text-sm text-destructive">
+                {{ queryError }}
+            </div>
 
-    <div v-else-if="rowCount !== null">
-        <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-                <thead class="bg-muted">
-                    <tr>
-                        <th
-                            v-for="column in resultColumns"
-                            :key="column"
-                            class="whitespace-nowrap px-4 py-3 text-left font-medium"
-                        >
-                            {{ column }}
-                        </th>
-                    </tr>
-                </thead>
+            <div v-else-if="rowCount !== null">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead class="bg-muted">
+                            <tr>
+                                <th
+                                    v-for="column in resultColumns"
+                                    :key="column"
+                                    class="px-4 py-3 text-left font-medium whitespace-nowrap"
+                                >
+                                    {{ column }}
+                                </th>
+                            </tr>
+                        </thead>
 
-                <tbody>
-                    <tr
-                        v-for="(row, index) in results"
-                        :key="index"
-                        class="border-t"
-                    >
-                        <td
-                            v-for="column in resultColumns"
-                            :key="column"
-                            class="whitespace-nowrap px-4 py-3"
-                        >
-                            {{ row[column] ?? 'NULL' }}
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
+                        <tbody>
+                            <tr
+                                v-for="(row, index) in results"
+                                :key="index"
+                                class="border-t"
+                            >
+                                <td
+                                    v-for="column in resultColumns"
+                                    :key="column"
+                                    class="px-4 py-3 whitespace-nowrap"
+                                >
+                                    {{ row[column] ?? 'NULL' }}
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="border-t p-3 text-xs text-muted-foreground">
+                    {{ rowCount }} row(s) returned
+                </div>
+            </div>
+
+            <div v-else class="p-4 text-sm text-muted-foreground">
+                Run a query to see results here.
+            </div>
         </div>
 
-        <div class="border-t p-3 text-xs text-muted-foreground">
-            {{ rowCount }} row(s) returned
-        </div>
-    </div>
-
-    <div v-else class="p-4 text-sm text-muted-foreground">
-        Run a query to see results here.
-    </div>
-</div>
-
-        <div class="rounded-xl border p-4 space-y-3">
+        <div class="space-y-3 rounded-xl border p-4">
             <h2 class="font-medium">SQL Examples</h2>
 
             <div class="flex flex-wrap gap-2">
@@ -263,7 +264,11 @@ function clearQuery() {
                 <button
                     type="button"
                     class="rounded-md border px-3 py-2 text-sm hover:bg-muted"
-                    @click="insertExample('\nSELECT * FROM workspaces ORDER BY name;')"
+                    @click="
+                        insertExample(
+                            '\nSELECT * FROM workspaces ORDER BY name;',
+                        )
+                    "
                 >
                     Preview Records
                 </button>
@@ -271,7 +276,11 @@ function clearQuery() {
                 <button
                     type="button"
                     class="rounded-md border px-3 py-2 text-sm hover:bg-muted"
-                    @click="insertExample('\nSELECT * FROM workspace_columns ORDER BY workspace_id, label;')"
+                    @click="
+                        insertExample(
+                            '\nSELECT * FROM workspace_columns ORDER BY workspace_id, label;',
+                        )
+                    "
                 >
                     View Custom Columns
                 </button>

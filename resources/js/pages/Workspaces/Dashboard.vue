@@ -154,26 +154,25 @@ const props = defineProps<{
     <Head :title="`${workspace.name} Dashboard`" />
 
     <div class="flex h-full flex-1 flex-col gap-6 p-4">
+        <div class="flex items-start justify-between">
+            <div>
+                <h1 class="text-2xl font-semibold">
+                    {{ workspace.name }} Dashboard
+                </h1>
+                <p class="text-sm text-muted-foreground">
+                    Workspace overview and insights.
+                </p>
+            </div>
 
-<div class="flex items-start justify-between">
-    <div>
-        <h1 class="text-2xl font-semibold">
-            {{ workspace.name }} Dashboard
-        </h1>
-        <p class="text-sm text-muted-foreground">
-            Workspace overview and insights.
-        </p>
-    </div>
-
-    <button
-        type="button"
-        class="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-accent"
-        @click="showConfig = true"
-    >
-        <Settings class="size-4" />
-        Configure
-    </button>
-</div>
+            <button
+                type="button"
+                class="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-accent"
+                @click="showConfig = true"
+            >
+                <Settings class="size-4" />
+                Configure
+            </button>
+        </div>
 
         <div class="grid gap-4 sm:grid-cols-2">
             <div class="rounded-xl border p-5">
@@ -193,293 +192,279 @@ const props = defineProps<{
             </div>
         </div>
 
-<!-- Configured Dashboard Widgets -->
-<div
-    v-for="widget in workspace.dashboard_widgets"
-    :key="widget.id"
-    class="rounded-xl border p-5"
->
-    <p class="text-sm font-medium">
-        {{ widget.title }}
-    </p>
-
-    <p class="mt-2 text-xs text-muted-foreground">
-        {{ widget.column_key }} · {{ widget.widget_type }}
-    </p>
-
-<div class="flex gap-2">
-    <button
-        type="button"
-        class="text-sm text-primary hover:underline"
-        @click="editWidget(widget)"
-    >
-        Edit
-    </button>
-
-    <button
-        type="button"
-        class="text-sm text-destructive hover:underline"
-        @click="deleteWidget(widget)"
-    >
-        Delete
-    </button>
-</div>
-
-
-<div
-    v-if="widget.widget_type === 'number' && widget.data.data"
-    class="mt-4 grid grid-cols-3 gap-3"
->
-    <div v-for="item in widget.data.data" :key="item.label">
-        <p class="text-sm text-muted-foreground">
-            {{ item.label }}
-        </p>
-
-        <p class="text-2xl font-semibold">
-            {{ item.value }}
-        </p>
-
-        <p class="text-xs text-muted-foreground">
-            {{ item.percentage }}%
-        </p>
-    </div>
-</div>
-
-<p
-    v-else-if="widget.data.value !== undefined"
-    class="mt-4 text-3xl font-semibold"
->
-    {{ formatWidgetValue(widget) }}
-</p>
-
-
-<DashboardWidgetChart
-    v-else-if="
-        ['pie', 'bar', 'line'].includes(widget.widget_type) &&
-        widget.data.data
-    "
-    :chart-type="widget.widget_type"
-    :data="widget.data.data"
-/>
-
-</div>
-
-    </div>
-
-<!-- Dashboard Configuration Dialog -->
-<div
-    v-if="showConfig"
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-    @click.self="showConfig = false"
->
-    <div class="w-full max-w-lg rounded-xl border bg-background p-6 shadow-xl">
-        <div class="mb-5 flex items-center justify-between">
-            <h2 class="text-lg font-semibold">
-                Configure Dashboard
-            </h2>
-
-            <button
-                type="button"
-                class="text-muted-foreground hover:text-foreground"
-                @click="showConfig = false"
-            >
-                ✕
-            </button>
-        </div>
-
-        <p class="text-sm text-muted-foreground">
-            Customize the widgets displayed on this workspace dashboard.
-        </p>
-
-
-<div class="mt-6 space-y-3">
-    <div
-        v-if="workspace.dashboard_widgets.length === 0"
-        class="rounded-lg border border-dashed p-8 text-center"
-    >
-        <p class="text-sm text-muted-foreground">
-            No widgets configured yet.
-        </p>
-    </div>
-
-    <div
-        v-for="widget in workspace.dashboard_widgets"
-        :key="widget.id"
-        class="flex items-center justify-between rounded-lg border p-3"
-    >
-<div>
-    <p class="font-medium">{{ widget.title }}</p>
-    <p class="text-xs text-muted-foreground">
-        {{ widget.column_key }} {{ widget.widget_type }}
-    </p>
-</div>
-
-<div class="flex gap-3">
-    <button
-        type="button"
-        class="text-sm text-primary hover:underline"
-        @click="editWidget(widget)"
-    >
-        Edit
-    </button>
-
-    <button
-        type="button"
-        class="text-sm text-destructive hover:underline"
-        @click="deleteWidget(widget)"
-    >
-        Delete
-    </button>
-</div>
-    </div>
-
-    <button
-        type="button"
-        class="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground hover:bg-primary/90"
-        @click="showWidgetForm = true"
-    >
-        + Add Widget
-    </button>
-</div>
-
-<div
-    v-if="showWidgetForm"
-    class="mt-5 space-y-4 rounded-lg border p-4"
->
-    <h3 class="font-medium">New Widget</h3>
-
-    <div>
-        <label class="mb-2 block text-sm font-medium">
-            Widget Title
-        </label>
-        <input
-            v-model="widgetForm.title"
-            type="text"
-            placeholder="e.g. Property Status"
-            class="w-full rounded-md border bg-background p-2 text-sm"
-        />
-    </div>
-
-<div>
-    <label class="mb-2 block text-sm font-medium">
-        Value Column
-    </label>
-
-    <select
-        v-model="widgetForm.value_column"
-        class="w-full rounded-md border bg-background p-2 text-sm"
-    >
-        <option value="" disabled>Select a column</option>
-        <option
-            v-for="column in workspace.columns.filter(c => !c.is_system)"
-            :key="column.id"
-            :value="column.key"
+        <!-- Configured Dashboard Widgets -->
+        <div
+            v-for="widget in workspace.dashboard_widgets"
+            :key="widget.id"
+            class="rounded-xl border p-5"
         >
-            {{ column.label }} ({{ column.type }})
-        </option>
-    </select>
-</div>
+            <p class="text-sm font-medium">
+                {{ widget.title }}
+            </p>
 
+            <p class="mt-2 text-xs text-muted-foreground">
+                {{ widget.column_key }} · {{ widget.widget_type }}
+            </p>
 
-<div v-if="widgetForm.widget_type === 'line'">
-    <label class="mb-2 block text-sm font-medium">
-        Date Grouping
-    </label>
+            <div class="flex gap-2">
+                <button
+                    type="button"
+                    class="text-sm text-primary hover:underline"
+                    @click="editWidget(widget)"
+                >
+                    Edit
+                </button>
 
-    <select
-        v-model="widgetForm.date_grouping"
-        class="w-full rounded-md border bg-background p-2 text-sm"
-    >
-        <option value="day">Daily</option>
-        <option value="month">Monthly</option>
-        <option value="year">Yearly</option>
-    </select>
-</div>
+                <button
+                    type="button"
+                    class="text-sm text-destructive hover:underline"
+                    @click="deleteWidget(widget)"
+                >
+                    Delete
+                </button>
+            </div>
 
-
-<div>
-    <label class="mb-2 block text-sm font-medium">
-        Visualization
-    </label>
-
-    <select
-        v-model="widgetForm.widget_type"
-        class="w-full rounded-md border bg-background p-2 text-sm"
-    >
-        <option
-            v-for="option in visualizationOptions"
-            :key="option.value"
-            :value="option.value"
-        >
-            {{ option.label }}
-        </option>
-    </select>
-</div>
-
-
-<div
-    v-if="
-        widgetForm.widget_type === 'number' &&
-        workspace.columns.find(
-            c => c.key === widgetForm.value_column
-        )?.type === 'number'
-    "
->
-    <label class="mb-2 block text-sm font-medium">
-        Calculation
-    </label>
-
-    <select
-        v-model="widgetForm.calculation"
-        class="w-full rounded-md border bg-background p-2 text-sm"
-    >
-        <option value="count">Count</option>
-        <option value="sum">Sum</option>
-        <option value="average">Average</option>
-        <option value="min">Minimum</option>
-        <option value="max">Maximum</option>
-    </select>
-</div>
-
-
-
-
-    <button
-        type="button"
-        class="text-sm text-muted-foreground hover:text-foreground"
-        @click="showWidgetForm = false"
-    >
-        Cancel
-    </button>
-
-<button
-    type="button"
-    class="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground hover:bg-primary/90"
-
-:disabled="
-    !widgetForm.title.trim() ||
-    !widgetForm.value_column ||
-    !widgetForm.widget_type
-"
-
-    @click="saveWidget"
->
-    Save Widget
-</button>
-
-</div>
-
-
-        <div class="mt-6 flex justify-end">
-            <button
-                type="button"
-                class="rounded-md border px-4 py-2 text-sm hover:bg-accent"
-                @click="showConfig = false"
+            <div
+                v-if="widget.widget_type === 'number' && widget.data.data"
+                class="mt-4 grid grid-cols-3 gap-3"
             >
-                Close
-            </button>
+                <div v-for="item in widget.data.data" :key="item.label">
+                    <p class="text-sm text-muted-foreground">
+                        {{ item.label }}
+                    </p>
+
+                    <p class="text-2xl font-semibold">
+                        {{ item.value }}
+                    </p>
+
+                    <p class="text-xs text-muted-foreground">
+                        {{ item.percentage }}%
+                    </p>
+                </div>
+            </div>
+
+            <p
+                v-else-if="widget.data.value !== undefined"
+                class="mt-4 text-3xl font-semibold"
+            >
+                {{ formatWidgetValue(widget) }}
+            </p>
+
+            <DashboardWidgetChart
+                v-else-if="
+                    ['pie', 'bar', 'line'].includes(widget.widget_type) &&
+                    widget.data.data
+                "
+                :chart-type="widget.widget_type"
+                :data="widget.data.data"
+            />
         </div>
     </div>
-</div>
 
+    <!-- Dashboard Configuration Dialog -->
+    <div
+        v-if="showConfig"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        @click.self="showConfig = false"
+    >
+        <div
+            class="w-full max-w-lg rounded-xl border bg-background p-6 shadow-xl"
+        >
+            <div class="mb-5 flex items-center justify-between">
+                <h2 class="text-lg font-semibold">Configure Dashboard</h2>
+
+                <button
+                    type="button"
+                    class="text-muted-foreground hover:text-foreground"
+                    @click="showConfig = false"
+                >
+                    ✕
+                </button>
+            </div>
+
+            <p class="text-sm text-muted-foreground">
+                Customize the widgets displayed on this workspace dashboard.
+            </p>
+
+            <div class="mt-6 space-y-3">
+                <div
+                    v-if="workspace.dashboard_widgets.length === 0"
+                    class="rounded-lg border border-dashed p-8 text-center"
+                >
+                    <p class="text-sm text-muted-foreground">
+                        No widgets configured yet.
+                    </p>
+                </div>
+
+                <div
+                    v-for="widget in workspace.dashboard_widgets"
+                    :key="widget.id"
+                    class="flex items-center justify-between rounded-lg border p-3"
+                >
+                    <div>
+                        <p class="font-medium">{{ widget.title }}</p>
+                        <p class="text-xs text-muted-foreground">
+                            {{ widget.column_key }} {{ widget.widget_type }}
+                        </p>
+                    </div>
+
+                    <div class="flex gap-3">
+                        <button
+                            type="button"
+                            class="text-sm text-primary hover:underline"
+                            @click="editWidget(widget)"
+                        >
+                            Edit
+                        </button>
+
+                        <button
+                            type="button"
+                            class="text-sm text-destructive hover:underline"
+                            @click="deleteWidget(widget)"
+                        >
+                            Delete
+                        </button>
+                    </div>
+                </div>
+
+                <button
+                    type="button"
+                    class="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground hover:bg-primary/90"
+                    @click="showWidgetForm = true"
+                >
+                    + Add Widget
+                </button>
+            </div>
+
+            <div
+                v-if="showWidgetForm"
+                class="mt-5 space-y-4 rounded-lg border p-4"
+            >
+                <h3 class="font-medium">New Widget</h3>
+
+                <div>
+                    <label class="mb-2 block text-sm font-medium">
+                        Widget Title
+                    </label>
+                    <input
+                        v-model="widgetForm.title"
+                        type="text"
+                        placeholder="e.g. Property Status"
+                        class="w-full rounded-md border bg-background p-2 text-sm"
+                    />
+                </div>
+
+                <div>
+                    <label class="mb-2 block text-sm font-medium">
+                        Value Column
+                    </label>
+
+                    <select
+                        v-model="widgetForm.value_column"
+                        class="w-full rounded-md border bg-background p-2 text-sm"
+                    >
+                        <option value="" disabled>Select a column</option>
+                        <option
+                            v-for="column in workspace.columns.filter(
+                                (c) => !c.is_system,
+                            )"
+                            :key="column.id"
+                            :value="column.key"
+                        >
+                            {{ column.label }} ({{ column.type }})
+                        </option>
+                    </select>
+                </div>
+
+                <div v-if="widgetForm.widget_type === 'line'">
+                    <label class="mb-2 block text-sm font-medium">
+                        Date Grouping
+                    </label>
+
+                    <select
+                        v-model="widgetForm.date_grouping"
+                        class="w-full rounded-md border bg-background p-2 text-sm"
+                    >
+                        <option value="day">Daily</option>
+                        <option value="month">Monthly</option>
+                        <option value="year">Yearly</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="mb-2 block text-sm font-medium">
+                        Visualization
+                    </label>
+
+                    <select
+                        v-model="widgetForm.widget_type"
+                        class="w-full rounded-md border bg-background p-2 text-sm"
+                    >
+                        <option
+                            v-for="option in visualizationOptions"
+                            :key="option.value"
+                            :value="option.value"
+                        >
+                            {{ option.label }}
+                        </option>
+                    </select>
+                </div>
+
+                <div
+                    v-if="
+                        widgetForm.widget_type === 'number' &&
+                        workspace.columns.find(
+                            (c) => c.key === widgetForm.value_column,
+                        )?.type === 'number'
+                    "
+                >
+                    <label class="mb-2 block text-sm font-medium">
+                        Calculation
+                    </label>
+
+                    <select
+                        v-model="widgetForm.calculation"
+                        class="w-full rounded-md border bg-background p-2 text-sm"
+                    >
+                        <option value="count">Count</option>
+                        <option value="sum">Sum</option>
+                        <option value="average">Average</option>
+                        <option value="min">Minimum</option>
+                        <option value="max">Maximum</option>
+                    </select>
+                </div>
+
+                <button
+                    type="button"
+                    class="text-sm text-muted-foreground hover:text-foreground"
+                    @click="showWidgetForm = false"
+                >
+                    Cancel
+                </button>
+
+                <button
+                    type="button"
+                    class="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground hover:bg-primary/90"
+                    :disabled="
+                        !widgetForm.title.trim() ||
+                        !widgetForm.value_column ||
+                        !widgetForm.widget_type
+                    "
+                    @click="saveWidget"
+                >
+                    Save Widget
+                </button>
+            </div>
+
+            <div class="mt-6 flex justify-end">
+                <button
+                    type="button"
+                    class="rounded-md border px-4 py-2 text-sm hover:bg-accent"
+                    @click="showConfig = false"
+                >
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
 </template>

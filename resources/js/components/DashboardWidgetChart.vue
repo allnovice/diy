@@ -60,14 +60,10 @@ onUnmounted(() => {
     themeObserver?.disconnect();
 });
 
-const textColor = computed(() =>
-    isDark.value ? '#e5e7eb' : '#374151',
-);
+const textColor = computed(() => (isDark.value ? '#e5e7eb' : '#374151'));
 
 const gridColor = computed(() =>
-    isDark.value
-        ? 'rgba(255,255,255,0.12)'
-        : 'rgba(0,0,0,0.10)',
+    isDark.value ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.10)',
 );
 
 const chartData = computed(() => ({
@@ -78,9 +74,10 @@ const chartData = computed(() => ({
             data: props.data.map((item) => item.value),
             borderWidth: 1,
             borderColor: isDark.value ? '#93c5fd' : '#2563eb',
-            backgroundColor: props.chartType === 'line'
-                ? 'rgba(59,130,246,0.15)'
-                : 'rgba(59,130,246,0.65)',
+            backgroundColor:
+                props.chartType === 'line'
+                    ? 'rgba(59,130,246,0.15)'
+                    : 'rgba(59,130,246,0.65)',
             tension: 0.3,
         },
     ],
@@ -117,26 +114,27 @@ const chartOptions = computed(() => ({
         },
     },
 
-    scales: props.chartType === 'pie'
-        ? undefined
-        : {
-            x: {
-                ticks: {
-                    color: textColor.value,
-                },
-                grid: {
-                    color: gridColor.value,
-                },
-            },
-            y: {
-                ticks: {
-                    color: textColor.value,
-                },
-                grid: {
-                    color: gridColor.value,
-                },
-            },
-        },
+    scales:
+        props.chartType === 'pie'
+            ? undefined
+            : {
+                  x: {
+                      ticks: {
+                          color: textColor.value,
+                      },
+                      grid: {
+                          color: gridColor.value,
+                      },
+                  },
+                  y: {
+                      ticks: {
+                          color: textColor.value,
+                      },
+                      grid: {
+                          color: gridColor.value,
+                      },
+                  },
+              },
 }));
 </script>
 
@@ -154,10 +152,6 @@ const chartOptions = computed(() => ({
             :options="chartOptions"
         />
 
-        <Line
-            v-else
-            :data="chartData"
-            :options="chartOptions"
-        />
+        <Line v-else :data="chartData" :options="chartOptions" />
     </div>
 </template>
