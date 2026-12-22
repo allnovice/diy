@@ -142,7 +142,7 @@ class WorkspaceController extends Controller
 
             'qr_settings.success_actions.*.value' => [
                 'nullable',
-        ],
+            ],
         ]);
 
         $workspace->update($validated);
